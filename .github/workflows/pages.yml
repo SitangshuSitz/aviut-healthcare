@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       # Static hosting can't run auth, API routes, or the database, so only the public pages are built.
       - name: Remove server-only routes
-        run: rm -rf app/api app/auth app/employer app/jobseeker app/jobs
+        run: rm -rf app/api app/auth app/employer app/jobseeker app/jobs middleware.ts
       - run: npm run build
         env:
           NEXT_PUBLIC_STATIC_EXPORT: "true"

@@ -32,6 +32,10 @@ body {
   .badge {
     @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold;
   }
+  /* Plain container for logged-in app pages (no hover lift, unlike .card) */
+  .panel {
+    @apply bg-white rounded-xl shadow-card border border-slate-100 p-5;
+  }
 }
 
 .hero-glow {
@@ -197,6 +201,18 @@ body {
   .hover-lift:hover,
   .card:hover,
   .btn:hover {
+    transform: none;
+  }
+}
+
+/* Used by the login page when switching between Student / Company */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
     transform: none;
   }
 }

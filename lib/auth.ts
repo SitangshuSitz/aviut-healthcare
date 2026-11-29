@@ -15,6 +15,8 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
+        // Optional: the portal the user is signing in from ("EMPLOYER" | "JOBSEEKER").
+        role: { label: "Role", type: "text" },
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
@@ -26,6 +28,11 @@ export const authOptions: NextAuthOptions = {
 
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
+
+        // Only checked after the password is verified, so it doesn't reveal which emails exist.
+        if (credentials.role && credentials.role !== user.role) {
+          throw new Error(`WRONG_ROLE:${user.role}`);
+        }
 
         return {
           id: user.id,

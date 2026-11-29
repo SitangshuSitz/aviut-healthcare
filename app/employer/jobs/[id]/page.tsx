@@ -1,14 +1,20 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
+import { ApplicantCard } from "@/components/ApplicantCard";
+import { JobStatusToggle } from "@/components/JobStatusToggle";
+import { AppPage, EmptyState, JobStatusBadge, SubscriptionRequired } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
+import { employmentTypeLabel, formatSalary } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
-import { ApplicationStatusSelect } from "@/components/ApplicationStatusSelect";
 
 export default async function EmployerJobDetail({ params }: { params: { id: string } }) {
   const { profile } = await requireEmployer();
 
-  const job = await prisma.job.findUnique({ where: { id: params.id } });
+  const job = await prisma.job.findUnique({
+    where: { id: params.id },
+    include: { _count: { select: { applications: true } } },
+  });
   if (!job || job.employerId !== profile.id) notFound();
 
   const active = isSubscriptionActive(profile);
@@ -17,66 +23,73 @@ export default async function EmployerJobDetail({ params }: { params: { id: stri
     ? await prisma.application.findMany({
         where: { jobId: job.id },
         include: { jobSeeker: { include: { user: { select: { name: true, email: true } } } } },
+        // Withdrawn last, then newest first
         orderBy: { createdAt: "desc" },
       })
     : [];
+  applications.sort((a, b) => Number(a.status === "WITHDRAWN") - Number(b.status === "WITHDRAWN"));
+  const salary = formatSalary(job.salaryMin, job.salaryMax);
 
   return (
     <div className="min-h-screen bg-brand-bg">
       <Navbar />
-      <div className="mx-auto max-w-4xl px-4 py-10">
+      <AppPage width="max-w-4xl">
         <Link href="/employer/dashboard" className="text-sm text-brand-blue">
           ← Back to dashboard
         </Link>
-        <div className="card mt-4">
-          <div className="flex items-start justify-between">
+
+        <div className="panel mt-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-xl font-bold text-brand-navy">{job.title}</h1>
+              <h1 className="text-xl font-bold text-brand-navy">
+                {job.title} <JobStatusBadge status={job.status} />
+              </h1>
               <p className="text-sm text-slate-500">
-                {job.specialty} · {job.location} · {job.employmentType.replace("_", " ")}
+                {job.specialty} · {job.location} · {employmentTypeLabel(job.employmentType)}
+                {job.freshersWelcome && " · Freshers welcome"}
+                {salary && ` · ${salary}`}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                Posted {job.createdAt.toLocaleDateString("en-IN")} · Last edited {job.updatedAt.toLocaleDateString("en-IN")}
               </p>
             </div>
-            <span className="badge bg-slate-100 text-slate-600">{job.status}</span>
+            <div className="flex flex-wrap gap-2">
+              <Link href={`/jobs/${job.id}`} className="btn-secondary" target="_blank">
+                View as candidate ↗
+              </Link>
+              <Link href={`/employer/jobs/${job.id}/edit`} className="btn-secondary">
+                Edit
+              </Link>
+              <JobStatusToggle jobId={job.id} status={job.status} />
+            </div>
           </div>
-          <p className="mt-4 whitespace-pre-line text-sm text-slate-600">{job.description}</p>
+          <details className="mt-4">
+            <summary className="cursor-pointer text-sm font-medium text-brand-blue">Show job description</summary>
+            <p className="mt-2 whitespace-pre-line text-sm text-slate-600">{job.description}</p>
+          </details>
         </div>
 
-        <h2 className="mt-8 mb-4 text-lg font-semibold text-brand-navy">
-          Applicants {active && `(${applications.length})`}
-        </h2>
+        <h2 className="mb-3 mt-8 text-lg font-semibold text-brand-navy">Applicants ({job._count.applications})</h2>
 
         {!active ? (
-          <div className="card border-brand-gold/50 bg-brand-gold/5">
-            <p className="font-semibold text-brand-navy">Subscription required</p>
-            <p className="mt-1 text-sm text-slate-600">
-              Subscribe for ₹999/month to view applicant names, contact details, and manage this job.
-            </p>
-            <Link href="/employer/billing" className="btn-primary mt-4 inline-flex">
-              Subscribe Now
-            </Link>
-          </div>
+          <SubscriptionRequired what="see applicant names and contact details for this job" />
         ) : applications.length === 0 ? (
-          <div className="card text-sm text-slate-500">No applicants yet.</div>
+          <EmptyState
+            title="No applicants yet"
+            text={
+              job.status === "OPEN"
+                ? "Applicants will appear here. Share the job link to get more candidates."
+                : "This job is closed. Reopen it to accept applications."
+            }
+          />
         ) : (
           <div className="space-y-3">
             {applications.map((app) => (
-              <div key={app.id} className="card">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-brand-navy">{app.jobSeeker.user.name}</p>
-                    <p className="text-sm text-slate-500">{app.jobSeeker.user.email}</p>
-                    {app.jobSeeker.specialty && (
-                      <p className="text-xs text-slate-400">{app.jobSeeker.specialty}</p>
-                    )}
-                  </div>
-                  <ApplicationStatusSelect applicationId={app.id} status={app.status} />
-                </div>
-                {app.coverNote && <p className="mt-3 text-sm text-slate-600">{app.coverNote}</p>}
-              </div>
+              <ApplicantCard key={app.id} app={app} />
             ))}
           </div>
         )}
-      </div>
+      </AppPage>
     </div>
   );
 }

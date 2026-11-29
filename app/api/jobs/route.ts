@@ -1,31 +1,15 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
-import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isSubscriptionActive } from "@/lib/access";
-
-const schema = z.object({
-  title: z.string().min(3),
-  specialty: z.string().min(2),
-  description: z.string().min(10),
-  location: z.string().min(2),
-  employmentType: z.enum(["FULL_TIME", "PART_TIME", "CONTRACT", "LOCUM", "PER_DIEM"]),
-  salaryMin: z.number().int().nonnegative().optional(),
-  salaryMax: z.number().int().nonnegative().optional(),
-});
+import { jobSchema, openJobsWhere, readJobFilters } from "@/lib/jobs";
 
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const specialty = searchParams.get("specialty") ?? undefined;
-  const location = searchParams.get("location") ?? undefined;
+  const filters = readJobFilters(new URL(req.url).searchParams);
 
   const jobs = await prisma.job.findMany({
-    where: {
-      status: "OPEN",
-      ...(specialty ? { specialty: { contains: specialty } } : {}),
-      ...(location ? { location: { contains: location } } : {}),
-    },
+    where: openJobsWhere(filters),
     include: { employer: { select: { companyName: true } } },
     orderBy: { createdAt: "desc" },
   });
@@ -50,7 +34,7 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
-  const parsed = schema.safeParse(body);
+  const parsed = jobSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   }

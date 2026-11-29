@@ -1,85 +1,180 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
+import { AppPage, EmptyState, JobStatusBadge, PageHeader, StatCard } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
+import { employmentTypeLabel } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 export default async function EmployerDashboard() {
   const { profile } = await requireEmployer();
   const active = isSubscriptionActive(profile);
+  const weekAgo = new Date(Date.now() - 7 * 86_400_000);
 
-  const jobs = await prisma.job.findMany({
-    where: { employerId: profile.id },
-    include: { _count: { select: { applications: true } } },
-    orderBy: { createdAt: "desc" },
-  });
+  const [jobs, statusCounts, newThisWeek, newPerJob] = await Promise.all([
+    prisma.job.findMany({
+      where: { employerId: profile.id },
+      include: { _count: { select: { applications: true } } },
+      orderBy: [{ status: "desc" }, { createdAt: "desc" }], // OPEN before CLOSED/DRAFT
+    }),
+    prisma.application.groupBy({
+      by: ["status"],
+      where: { job: { employerId: profile.id } },
+      _count: true,
+    }),
+    prisma.application.count({ where: { job: { employerId: profile.id }, createdAt: { gte: weekAgo } } }),
+    // "To review" = applications still in APPLIED, per job
+    prisma.application.groupBy({
+      by: ["jobId"],
+      where: { job: { employerId: profile.id }, status: "APPLIED" },
+      _count: true,
+    }),
+  ]);
+
+  const count = (s: string) => statusCounts.find((c) => c.status === s)?._count ?? 0;
+  const total = statusCounts.filter((c) => c.status !== "WITHDRAWN").reduce((n, c) => n + c._count, 0);
+  const toReview = count("APPLIED");
+  const toReviewByJob = new Map(newPerJob.map((r) => [r.jobId, r._count]));
+  const openJobs = jobs.filter((j) => j.status === "OPEN").length;
+  const daysLeft =
+    active && profile.subscriptionExpiresAt
+      ? Math.max(0, Math.ceil((profile.subscriptionExpiresAt.getTime() - Date.now()) / 86_400_000))
+      : 0;
+
+  const profileIncomplete = !profile.about || !profile.city;
 
   return (
     <div className="min-h-screen bg-brand-bg">
       <Navbar />
-      <div className="mx-auto max-w-5xl px-4 py-10">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-brand-navy">{profile.companyName}</h1>
-            <p className="text-sm text-slate-500">Employer dashboard</p>
-          </div>
-          <div className="flex gap-3">
-            <Link href="/employer/billing" className="btn-secondary">
-              Billing
-            </Link>
-            <Link
-              href={active ? "/employer/jobs/new" : "/employer/billing"}
-              className="btn-primary"
-            >
-              + Post a Job
-            </Link>
-          </div>
-        </div>
+      <AppPage>
+        <PageHeader
+          title={profile.companyName}
+          subtitle="Company dashboard"
+          actions={
+            <>
+              <Link href="/employer/applicants" className="btn-secondary">
+                Review applicants
+              </Link>
+              <Link href={active ? "/employer/jobs/new" : "/employer/billing"} className="btn-primary">
+                + Post a job
+              </Link>
+            </>
+          }
+        />
 
-        {!active && (
-          <div className="mt-6 card border-brand-gold/50 bg-brand-gold/5">
+        {!active ? (
+          <div className="panel mt-6 border-brand-gold/50 bg-brand-gold/5">
             <p className="font-semibold text-brand-navy">Subscribe to start hiring</p>
             <p className="mt-1 text-sm text-slate-600">
-              Your account doesn&apos;t have an active subscription yet. Subscribe for ₹999/month to post
-              jobs and view applicant details.
+              You need an active plan to post jobs, see applicant details and search candidates.
             </p>
-            <Link href="/employer/billing" className="btn-primary mt-4 inline-flex">
-              Subscribe Now
+            <Link href="/employer/billing" className="btn-primary mt-4">
+              View plans
+            </Link>
+          </div>
+        ) : (
+          daysLeft <= 7 && (
+            <div className="panel mt-6 flex flex-wrap items-center justify-between gap-3 border-brand-gold/50 bg-brand-gold/5">
+              <p className="text-sm text-brand-navy">
+                Your plan ends in <strong>{daysLeft} day{daysLeft === 1 ? "" : "s"}</strong>. Renew to keep your jobs
+                visible and keep access to applicants.
+              </p>
+              <Link href="/employer/billing" className="btn-primary">
+                Renew
+              </Link>
+            </div>
+          )
+        )}
+
+        {toReview > 0 && (
+          <Link
+            href="/employer/applicants?status=APPLIED"
+            className="panel mt-6 flex items-center justify-between gap-3 border-brand-blue/40 bg-brand-blue/5 hover:border-brand-blue"
+          >
+            <p className="text-sm text-brand-navy">
+              <strong>{toReview}</strong> applicant{toReview === 1 ? " is" : "s are"} waiting for your review
+            </p>
+            <span className="text-sm font-semibold text-brand-blue">Review now →</span>
+          </Link>
+        )}
+
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+          <StatCard label="Open jobs" value={openJobs} hint={`${jobs.length} total`} />
+          <StatCard label="Applicants" value={total} hint={`${newThisWeek} new this week`} href="/employer/applicants" tone="blue" />
+          <StatCard label="Shortlisted" value={count("SHORTLISTED")} href="/employer/applicants?status=SHORTLISTED" tone="gold" />
+          <StatCard label="Hired" value={count("HIRED")} href="/employer/applicants?status=HIRED" tone="green" />
+          <StatCard
+            label="Plan"
+            value={active ? `${daysLeft}d` : "None"}
+            hint={active ? "days left" : "Not subscribed"}
+            href="/employer/billing"
+            tone={active ? "navy" : "red"}
+          />
+        </div>
+
+        {profileIncomplete && (
+          <div className="panel mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-600">
+              Add your city and a short &quot;About&quot; to your company profile. Candidates are more likely to apply.
+            </p>
+            <Link href="/employer/profile" className="btn-secondary">
+              Edit company profile
             </Link>
           </div>
         )}
 
-        <div className="mt-8">
-          <h2 className="mb-4 text-lg font-semibold text-brand-navy">Your Job Postings</h2>
+        <section className="mt-8">
+          <h2 className="mb-3 text-lg font-semibold text-brand-navy">Your jobs</h2>
           {jobs.length === 0 ? (
-            <div className="card text-sm text-slate-500">
-              You haven&apos;t posted any jobs yet.
-            </div>
+            <EmptyState
+              title="No jobs posted yet"
+              text="Post your first opening. It takes about two minutes."
+              action={{ href: active ? "/employer/jobs/new" : "/employer/billing", label: "Post a job" }}
+            />
           ) : (
-            <div className="space-y-3">
-              {jobs.map((job) => (
-                <Link
-                  key={job.id}
-                  href={`/employer/jobs/${job.id}`}
-                  className="card flex items-center justify-between hover:border-brand-blue"
-                >
-                  <div>
-                    <p className="font-semibold text-brand-navy">{job.title}</p>
-                    <p className="text-sm text-slate-500">
-                      {job.specialty} · {job.location}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-4 text-sm">
-                    <span className="badge bg-slate-100 text-slate-600">{job.status}</span>
-                    <span className="font-semibold text-brand-blue">
-                      {job._count.applications} applicant{job._count.applications === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                </Link>
-              ))}
+            <div className="overflow-hidden rounded-xl border border-slate-100 bg-white shadow-card">
+              <table className="w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">Job</th>
+                    <th className="hidden px-4 py-3 font-medium sm:table-cell">Status</th>
+                    <th className="px-4 py-3 text-right font-medium">Applicants</th>
+                    <th className="hidden px-4 py-3 text-right font-medium md:table-cell">To review</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {jobs.map((job) => {
+                    const pending = toReviewByJob.get(job.id) ?? 0;
+                    return (
+                      <tr key={job.id} className="hover:bg-slate-50">
+                        <td className="px-4 py-3">
+                          <Link href={`/employer/jobs/${job.id}`} className="font-semibold text-brand-navy hover:text-brand-blue">
+                            {job.title}
+                          </Link>
+                          <p className="text-xs text-slate-500">
+                            {job.location} · {employmentTypeLabel(job.employmentType)} · Posted{" "}
+                            {job.createdAt.toLocaleDateString("en-IN")}
+                          </p>
+                        </td>
+                        <td className="hidden px-4 py-3 sm:table-cell">
+                          <JobStatusBadge status={job.status} />
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold text-brand-navy">{job._count.applications}</td>
+                        <td className="hidden px-4 py-3 text-right md:table-cell">
+                          {pending > 0 ? (
+                            <span className="badge bg-brand-blue/10 text-brand-blue">{pending} new</span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
-        </div>
-      </div>
+        </section>
+      </AppPage>
     </div>
   );
 }

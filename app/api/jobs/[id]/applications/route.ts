@@ -30,7 +30,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const existing = await prisma.application.findUnique({
     where: { jobId_jobSeekerId: { jobId: job.id, jobSeekerId: seekerProfile.id } },
   });
-  if (existing) return NextResponse.json({ error: "You already applied to this job" }, { status: 409 });
+  if (existing && existing.status !== "WITHDRAWN") {
+    return NextResponse.json({ error: "You already applied to this job" }, { status: 409 });
+  }
+  if (existing) {
+    // Re-applying after withdrawing
+    const application = await prisma.application.update({
+      where: { id: existing.id },
+      data: { status: "APPLIED", coverNote: parsed.data.coverNote },
+    });
+    return NextResponse.json({ application });
+  }
 
   const application = await prisma.application.create({
     data: { jobId: job.id, jobSeekerId: seekerProfile.id, coverNote: parsed.data.coverNote },

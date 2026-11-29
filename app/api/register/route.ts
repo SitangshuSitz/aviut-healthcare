@@ -10,6 +10,8 @@ const schema = z.object({
   password: z.string().min(8),
   companyName: z.string().optional(),
   specialty: z.string().optional(),
+  college: z.string().trim().max(200).optional(),
+  graduationYear: z.number().int().min(1950).max(2100).optional(),
 });
 
 export async function POST(req: Request) {
@@ -18,7 +20,7 @@ export async function POST(req: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
   }
-  const { role, name, email, password, companyName, specialty } = parsed.data;
+  const { role, name, email, password, companyName, specialty, college, graduationYear } = parsed.data;
 
   if (role === "EMPLOYER" && !companyName) {
     return NextResponse.json({ error: "Company name is required" }, { status: 400 });
@@ -39,7 +41,7 @@ export async function POST(req: Request) {
       passwordHash,
       ...(role === "EMPLOYER"
         ? { employerProfile: { create: { companyName: companyName! } } }
-        : { jobSeekerProfile: { create: { specialty } } }),
+        : { jobSeekerProfile: { create: { specialty, college: college || undefined, graduationYear } } }),
     },
   });
 

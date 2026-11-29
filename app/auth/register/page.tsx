@@ -25,6 +25,8 @@ function RegisterForm() {
   const [password, setPassword] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [specialty, setSpecialty] = useState("");
+  const [college, setCollege] = useState("");
+  const [graduationYear, setGraduationYear] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -36,7 +38,16 @@ function RegisterForm() {
       const res = await fetch("/api/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role, name, email, password, companyName, specialty }),
+        body: JSON.stringify({
+          role,
+          name,
+          email,
+          password,
+          companyName,
+          specialty,
+          college,
+          graduationYear: graduationYear ? Number(graduationYear) : undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -72,7 +83,7 @@ function RegisterForm() {
               role === "JOBSEEKER" ? "bg-white text-brand-navy shadow" : "text-slate-500"
             }`}
           >
-            Job Seeker
+            🎓 Student / Professional
           </button>
           <button
             type="button"
@@ -81,7 +92,7 @@ function RegisterForm() {
               role === "EMPLOYER" ? "bg-white text-brand-navy shadow" : "text-slate-500"
             }`}
           >
-            Employer
+            🏥 Company
           </button>
         </div>
 
@@ -92,7 +103,7 @@ function RegisterForm() {
           </div>
           {role === "EMPLOYER" && (
             <div>
-              <label className="label">Company / Facility Name</label>
+              <label className="label">Company / Hospital / Facility Name</label>
               <input
                 className="input"
                 value={companyName}
@@ -110,6 +121,31 @@ function RegisterForm() {
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
               />
+            </div>
+          )}
+          {role === "JOBSEEKER" && (
+            <div className="grid grid-cols-3 gap-3">
+              <div className="col-span-2">
+                <label className="label">College / Institute (optional)</label>
+                <input
+                  className="input"
+                  placeholder="For students and recent grads"
+                  value={college}
+                  onChange={(e) => setCollege(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">Grad. year</label>
+                <input
+                  type="number"
+                  min={1950}
+                  max={2100}
+                  className="input"
+                  placeholder="2027"
+                  value={graduationYear}
+                  onChange={(e) => setGraduationYear(e.target.value)}
+                />
+              </div>
             </div>
           )}
           <div>
@@ -135,13 +171,16 @@ function RegisterForm() {
           </div>
           {error && <p className="text-sm text-brand-red">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
-            {loading ? "Creating account..." : `Create ${role === "EMPLOYER" ? "Employer" : "Job Seeker"} Account`}
+            {loading ? "Creating account..." : `Create ${role === "EMPLOYER" ? "Company" : "Student / Professional"} Account`}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Already have an account?{" "}
-          <Link href="/auth/login" className="font-semibold text-brand-blue">
+          <Link
+            href={`/auth/login${role === "EMPLOYER" ? "?role=employer" : ""}`}
+            className="font-semibold text-brand-blue"
+          >
             Log in
           </Link>
         </p>
