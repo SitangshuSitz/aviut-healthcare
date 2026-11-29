@@ -35,9 +35,17 @@ const COMPANY_LINKS: NavLink[] = [
 ];
 
 export function Navbar() {
+  // The static GitHub Pages build has no SessionProvider, so useSession() must not run there.
+  return isStaticSite ? <NavbarView /> : <SessionNavbar />;
+}
+
+function SessionNavbar() {
   const { data: session } = useSession();
+  return <NavbarView role={(session?.user as any)?.role} />;
+}
+
+function NavbarView({ role }: { role?: string }) {
   const pathname = usePathname();
-  const role = isStaticSite ? undefined : (session?.user as any)?.role;
 
   const links =
     role === "JOBSEEKER" ? STUDENT_LINKS : role === "EMPLOYER" ? COMPANY_LINKS : PUBLIC_LINKS;
