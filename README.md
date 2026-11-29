@@ -33,8 +33,17 @@ A healthcare professional hiring platform (Zoho-style) built with Next.js, Prism
 
 ## Demo logins (after seeding)
 
-- Employer: `employer@demo.com` / `password123` (already has an active subscription)
-- Job Seeker: `jobseeker@demo.com` / `password123` (free tier — use the billing page to test the Razorpay Gold checkout)
+All demo accounts use the password `password123`. Choose the matching tab (Student / Professional or Company) on the login page.
+
+| Login | What you'll see |
+|---|---|
+| `employer@demo.com` | Company with an active plan, jobs, applicants in every status |
+| `company2@demo.com` | Company with no plan yet (subscribe prompts) |
+| `jobseeker@demo.com` | Professional, 5 yrs experience, shortlisted + saved jobs |
+| `student@demo.com` | Final-year student, incomplete profile, internship application |
+| `physio@demo.com` | Professional with Gold membership (sees employer contacts) |
+
+These are created only by `npm run db:seed`. Don't run the seed against your production database.
 
 ## Notes
 
