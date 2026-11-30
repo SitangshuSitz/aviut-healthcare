@@ -87,7 +87,7 @@ export function StatCard({
   }[tone];
   const body = (
     <>
-      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">{label}</p>
       <p className={`mt-1 text-3xl font-semibold tracking-tight ${color}`}>{value}</p>
       {hint && <p className="mt-0.5 text-xs text-slate-400">{hint}</p>}
     </>

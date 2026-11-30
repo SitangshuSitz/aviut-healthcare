@@ -19,6 +19,17 @@ const config: Config = {
           bg: "#F7F5F0", // warm cream, same as aviut.in
           sun: "#F4C67B", // gold highlight used on aviut.in
         },
+        // Darker secondary greys: light grey on cream is tiring to read
+        slate: {
+          400: "#7D8A9C", // was #94A3B8
+          500: "#5E6B7E", // was #64748B
+        },
+      },
+      // Readability: slightly larger small text with comfortable line spacing
+      fontSize: {
+        xs: ["0.8125rem", { lineHeight: "1.25rem" }], // 13px (was 12px)
+        sm: ["0.9375rem", { lineHeight: "1.5rem" }], // 15px (was 14px)
+        base: ["1rem", { lineHeight: "1.65rem" }], // 16px
       },
       fontFamily: {
         // SF Pro on Apple devices, Inter (loaded in app/layout.tsx) everywhere else

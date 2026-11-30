@@ -45,7 +45,7 @@ export function ApplicantCard({ app }: { app: ApplicantCardData }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           {app.job && (
-            <Link href={`/employer/jobs/${app.job.id}`} className="text-xs font-bold uppercase tracking-[0.12em] text-brand-red hover:underline">
+            <Link href={`/employer/jobs/${app.job.id}`} className="text-sm font-semibold text-brand-red hover:underline">
               {app.job.title}
             </Link>
           )}

@@ -65,7 +65,7 @@ export function PipelineSteps({
   }
 
   // Compact = smaller circles, no dates (for list cards)
-  const circle = compact ? "h-5 w-5 text-[10px]" : "h-7 w-7 text-xs";
+  const circle = compact ? "h-5 w-5 text-[11px]" : "h-7 w-7 text-xs";
   const icon = compact ? "h-3 w-3" : "h-3.5 w-3.5";
   const lineTop = compact ? "top-2.5" : "top-3.5";
 
@@ -114,13 +114,13 @@ export function PipelineSteps({
                 )}
               </span>
               <span
-                className={`${compact ? "mt-1 text-[11px]" : "mt-1.5 text-xs"} ${
+                className={`${compact ? "mt-1 text-xs" : "mt-1.5 text-sm"} ${
                   current || stopped ? "font-bold text-brand-navy" : done ? "font-medium text-slate-700" : "text-slate-400"
                 }`}
               >
                 {STEP_LABEL[step]}
               </span>
-              <span className={`${compact ? "hidden" : ""} text-[11px] ${current ? "font-semibold text-brand-navy" : "text-slate-400"}`}>
+              <span className={`${compact ? "hidden" : ""} text-xs ${current ? "font-semibold text-brand-navy" : "text-slate-400"}`}>
                 {current ? (date ? `Since ${shortDate(date)}` : "Now") : date ? shortDate(date) : " "}
               </span>
             </li>

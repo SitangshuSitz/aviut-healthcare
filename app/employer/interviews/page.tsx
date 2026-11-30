@@ -30,7 +30,7 @@ export default async function EmployerInterviewsPage() {
 
   const Card = ({ i }: { i: (typeof interviews)[number] }) => (
     <Link href={`/employer/applications/${i.application.id}`} className="panel block hover:border-brand-blue">
-      <p className="text-xs font-semibold uppercase tracking-wide text-brand-blue">{i.application.job.title}</p>
+      <p className="text-sm font-semibold text-brand-red">{i.application.job.title}</p>
       <p className="mb-2 font-semibold text-brand-navy">{i.application.jobSeeker.user.name}</p>
       <InterviewSummary interview={i} />
     </Link>

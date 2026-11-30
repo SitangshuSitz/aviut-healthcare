@@ -3,8 +3,11 @@
 @tailwind utilities;
 
 body {
-  background-color: #f5f7fa;
+  background-color: #f7f5f0;
   color: #0f1b2d;
+  /* Inter: tell apart I / l / 1 and use open digits (licence numbers, phone numbers, salaries) */
+  font-feature-settings: "cv05" 1, "cv08" 1, "ss01" 1;
+  text-rendering: optimizeLegibility;
 }
 
 @layer components {

@@ -42,7 +42,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="relative z-10 md:pl-8">
-            <div className="float-slow">
+            <div>
               {/* Styled after an Indian hospital prescription pad */}
               <div className="border border-white/20 bg-[#f7f5f0] p-5 text-brand-navy shadow-2xl transition duration-500 hover:rotate-0 md:-rotate-2 md:p-7">
                 <div className="flex items-center justify-between gap-4">
