@@ -11,6 +11,11 @@ export const jobSchema = z
     location: z.string().trim().min(2, "Location is required"),
     employmentType: z.enum(EMPLOYMENT_TYPE_VALUES),
     freshersWelcome: z.boolean().optional(),
+    department: z.string().trim().max(100).nullable().optional().transform((v) => v || null),
+    shift: z.enum(["DAY", "NIGHT", "ROTATIONAL", "FLEXIBLE"]).nullable().optional(),
+    qualification: z.string().trim().max(200).nullable().optional().transform((v) => v || null),
+    requiredCertifications: z.string().trim().max(300).nullable().optional().transform((v) => v || null),
+    minExperience: z.number().int().min(0).max(40).nullable().optional(),
     salaryMin: z.number().int().nonnegative().optional().nullable(),
     salaryMax: z.number().int().nonnegative().optional().nullable(),
   })
@@ -23,6 +28,8 @@ export type JobFilters = {
   location?: string;
   type?: string;
   freshers?: boolean;
+  department?: string;
+  shift?: string;
 };
 
 export function readJobFilters(params: URLSearchParams | Record<string, string | string[] | undefined>): JobFilters {
@@ -36,6 +43,8 @@ export function readJobFilters(params: URLSearchParams | Record<string, string |
     location: get("location"),
     type: get("type"),
     freshers: get("freshers") === "1",
+    department: get("department"),
+    shift: get("shift"),
   };
 }
 
@@ -56,5 +65,7 @@ export function openJobsWhere(f: JobFilters): Prisma.JobWhereInput {
     ...(f.location ? { location: contains(f.location) } : {}),
     ...(f.type ? { employmentType: f.type } : {}),
     ...(f.freshers ? { freshersWelcome: true } : {}),
+    ...(f.department ? { department: contains(f.department) } : {}),
+    ...(f.shift ? { shift: f.shift } : {}),
   };
 }

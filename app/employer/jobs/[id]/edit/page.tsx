@@ -33,6 +33,11 @@ export default async function EditJobPage({ params }: { params: { id: string } }
               description: job.description,
               salaryMin: job.salaryMin,
               salaryMax: job.salaryMax,
+              department: job.department,
+              shift: job.shift,
+              qualification: job.qualification,
+              requiredCertifications: job.requiredCertifications,
+              minExperience: job.minExperience,
             }}
           />
         </div>

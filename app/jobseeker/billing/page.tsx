@@ -2,6 +2,7 @@ import { Navbar } from "@/components/Navbar";
 import { requireJobSeeker, isGoldActive } from "@/lib/access";
 import { formatRupees, PLAN_AMOUNTS } from "@/lib/razorpay";
 import { RazorpayButton } from "@/components/RazorpayButton";
+import { Icon } from "@/components/Icon";
 
 export default async function JobSeekerBillingPage() {
   const { user, profile } = await requireJobSeeker();
@@ -36,9 +37,9 @@ export default async function JobSeekerBillingPage() {
             <span className="text-base font-medium text-slate-500">/month</span>
           </p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600">
-            <li>✓ View employer contact emails directly on every job</li>
-            <li>✓ Priority profile visibility to recruiters</li>
-            <li>✓ Unlimited job alerts</li>
+            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />View employer contact emails directly on every job</li>
+            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />Priority profile visibility to recruiters</li>
+            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />Unlimited job alerts</li>
           </ul>
           <RazorpayButton
             plan="JOBSEEKER_GOLD"

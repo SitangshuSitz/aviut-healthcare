@@ -83,7 +83,7 @@ function RegisterForm() {
               role === "JOBSEEKER" ? "bg-white text-brand-navy shadow" : "text-slate-500"
             }`}
           >
-            🎓 Student / Professional
+            Student / Professional
           </button>
           <button
             type="button"
@@ -92,7 +92,7 @@ function RegisterForm() {
               role === "EMPLOYER" ? "bg-white text-brand-navy shadow" : "text-slate-500"
             }`}
           >
-            🏥 Company
+            Company
           </button>
         </div>
 

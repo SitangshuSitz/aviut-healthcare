@@ -32,6 +32,7 @@ model EmployerProfile {
   companyWebsite         String?
   contactPhone           String?
   city                   String?
+  bedCount               Int?
   about                  String? // short description shown on job pages
   subscriptionStatus     String    @default("NONE") // NONE | ACTIVE | EXPIRED | CANCELLED
   subscriptionExpiresAt  DateTime?
@@ -63,26 +64,35 @@ model JobSeekerProfile {
 
   applications Application[]
   savedJobs    SavedJob[]
+  credentials  Credential[]
 }
 
 model Job {
-  id              String          @id @default(cuid())
-  employerId      String
-  employer        EmployerProfile @relation(fields: [employerId], references: [id], onDelete: Cascade)
-  title           String
-  specialty       String
-  description     String
-  location        String
-  employmentType  String          @default("FULL_TIME") // FULL_TIME | PART_TIME | CONTRACT | LOCUM | PER_DIEM | INTERNSHIP
-  freshersWelcome Boolean         @default(false)
-  salaryMin       Int?
-  salaryMax       Int?
-  status          String          @default("OPEN") // DRAFT | OPEN | CLOSED
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
+  id                     String          @id @default(cuid())
+  employerId             String
+  employer               EmployerProfile @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  title                  String
+  specialty              String
+  description            String
+  location               String
+  employmentType         String          @default("FULL_TIME") // FULL_TIME | PART_TIME | CONTRACT | LOCUM | PER_DIEM | INTERNSHIP
+  freshersWelcome        Boolean         @default(false)
+  department             String? // ICU, OT, Emergency, OPD, ...
+  shift                  String? // DAY | NIGHT | ROTATIONAL | FLEXIBLE
+  qualification          String? // e.g. "B.Sc Nursing / GNM"
+  requiredCertifications String? // comma-separated, e.g. "BLS, ACLS"
+  minExperience          Int? // years
+  salaryMin              Int?
+  salaryMax              Int?
+  status                 String          @default("OPEN") // DRAFT | OPEN | CLOSED
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
 
   applications Application[]
   savedBy      SavedJob[]
+
+  @@index([employerId])
+  @@index([status, createdAt])
 }
 
 model Application {
@@ -92,12 +102,90 @@ model Application {
   jobSeekerId  String
   jobSeeker    JobSeekerProfile @relation(fields: [jobSeekerId], references: [id], onDelete: Cascade)
   coverNote    String?
-  status       String           @default("APPLIED") // APPLIED | SHORTLISTED | REJECTED | HIRED | WITHDRAWN
+  // Pipeline: APPLIED -> SCREENING -> INTERVIEW -> OFFERED -> HIRED
+  // End states: REJECTED (company), WITHDRAWN (candidate), DECLINED (candidate declined the offer)
+  status       String           @default("APPLIED")
   employerNote String? // private to the employer
   createdAt    DateTime         @default(now())
   updatedAt    DateTime         @default(now()) @updatedAt
 
+  events     ApplicationEvent[]
+  interviews Interview[]
+  offer      Offer?
+
   @@unique([jobId, jobSeekerId])
+  @@index([jobSeekerId])
+}
+
+/// Timeline entry for an application (status changes, interviews, offers).
+model ApplicationEvent {
+  id            String      @id @default(cuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  actor         String // EMPLOYER | CANDIDATE | SYSTEM
+  type          String // STATUS | INTERVIEW | OFFER
+  fromStatus    String?
+  toStatus      String?
+  message       String
+  createdAt     DateTime    @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+model Interview {
+  id            String          @id @default(cuid())
+  applicationId String
+  application   Application     @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  mode          String // IN_PERSON | PHONE | VIDEO
+  location      String? // address, phone number or video link
+  notes         String?
+  durationMins  Int             @default(30)
+  status        String          @default("PROPOSED") // PROPOSED | CONFIRMED | COMPLETED | CANCELLED
+  scheduledAt   DateTime? // set when the candidate picks a slot
+  createdAt     DateTime        @default(now())
+  slots         InterviewSlot[]
+
+  @@index([applicationId])
+}
+
+model InterviewSlot {
+  id          String    @id @default(cuid())
+  interviewId String
+  interview   Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  startsAt    DateTime
+
+  @@index([interviewId])
+}
+
+model Offer {
+  id            String      @id @default(cuid())
+  applicationId String      @unique
+  application   Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  salaryMonthly Int
+  joiningDate   DateTime
+  message       String?
+  status        String      @default("SENT") // SENT | ACCEPTED | DECLINED | WITHDRAWN
+  respondedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @default(now()) @updatedAt
+}
+
+/// Licence, registration, certification or degree added by a candidate.
+model Credential {
+  id          String           @id @default(cuid())
+  jobSeekerId String
+  jobSeeker   JobSeekerProfile @relation(fields: [jobSeekerId], references: [id], onDelete: Cascade)
+  type        String // REGISTRATION | CERTIFICATION | DEGREE
+  name        String // e.g. "Maharashtra Nursing Council registration", "BLS"
+  number      String?
+  issuer      String?
+  issuedAt    DateTime?
+  expiresAt   DateTime?
+  documentUrl String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @default(now()) @updatedAt
+
+  @@index([jobSeekerId])
 }
 
 model SavedJob {
@@ -109,6 +197,7 @@ model SavedJob {
   createdAt   DateTime         @default(now())
 
   @@unique([jobSeekerId, jobId])
+  @@index([jobId])
 }
 
 model Payment {

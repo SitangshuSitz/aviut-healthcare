@@ -12,10 +12,18 @@ body {
     @apply inline-flex items-center justify-center rounded-lg px-4 py-2 font-semibold text-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0;
   }
   .btn-primary {
-    @apply btn bg-brand-blue text-white hover:bg-brand-navy;
+    @apply btn bg-brand-navy text-white hover:bg-[#0b2244];
   }
   .btn-secondary {
-    @apply btn bg-white text-brand-navy border border-slate-200 hover:border-brand-blue;
+    @apply btn bg-white text-brand-navy border border-brand-navy/15 hover:border-brand-navy/40;
+  }
+  /* Aviut red, for the one key action on a page (Post a Job, Send offer, Apply) */
+  .btn-accent {
+    @apply btn bg-brand-red text-white hover:bg-[#c93730];
+  }
+  /* Faded blue fill, for secondary page actions (View as candidate, Edit, Close job) */
+  .btn-soft {
+    @apply btn border border-brand-blue/25 bg-[#EAF1FA] text-brand-navy hover:bg-[#DCE8F6];
   }
   .btn-gold {
     @apply btn bg-brand-gold text-white hover:brightness-95;
@@ -34,7 +42,16 @@ body {
   }
   /* Plain container for logged-in app pages (no hover lift, unlike .card) */
   .panel {
-    @apply bg-white rounded-xl shadow-card border border-slate-100 p-5;
+    @apply bg-white rounded-xl shadow-card border border-brand-navy/10 p-5;
+  }
+  /* Apple-style headings: semibold, tight letter spacing */
+  .app-title {
+    @apply font-semibold tracking-[-0.022em] text-brand-navy;
+  }
+  /* Prescription-pad double rule: red line over a thin navy line */
+  .rx-rule {
+    @apply border-t-2 border-brand-red;
+    box-shadow: 0 3px 0 -2px rgb(18 48 91 / 0.35);
   }
 }
 

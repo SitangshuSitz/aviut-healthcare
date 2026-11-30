@@ -17,11 +17,18 @@ function beat(x: number) {
 
 const TRACE = "M0 60 " + Array.from({ length: BEATS }, (_, i) => beat(i * BEAT_WIDTH)).join(" ");
 
-export function EcgLine({ className = "" }: { className?: string }) {
+export function EcgLine({
+  className = "",
+  stretch = true,
+}: {
+  className?: string;
+  /** false = keep the trace's natural proportions (no squashed or flattened spikes) */
+  stretch?: boolean;
+}) {
   return (
     <svg
       viewBox={`0 0 ${BEATS * BEAT_WIDTH} 110`}
-      preserveAspectRatio="none"
+      preserveAspectRatio={stretch ? "none" : "xMaxYMax meet"}
       className={className}
       fill="none"
       aria-hidden="true"

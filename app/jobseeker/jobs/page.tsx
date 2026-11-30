@@ -5,7 +5,7 @@ import { JobListItem } from "@/components/JobListItem";
 import { AppPage, EmptyState, PageHeader } from "@/components/ui";
 import { authOptions } from "@/lib/auth";
 import { openJobsWhere, readJobFilters } from "@/lib/jobs";
-import { EMPLOYMENT_TYPES } from "@/lib/labels";
+import { DEPARTMENTS, EMPLOYMENT_TYPES, SHIFTS } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 // Public page: anyone can browse. Logged-in students also get Save buttons and "applied" badges.
@@ -39,7 +39,7 @@ export default async function BrowseJobsPage({
     appliedStatus = new Map(profile?.applications.map((a) => [a.jobId, a.status]));
   }
 
-  const hasFilters = !!(filters.q || filters.location || filters.type || filters.freshers);
+  const hasFilters = !!(filters.q || filters.location || filters.type || filters.freshers || filters.department || filters.shift);
 
   return (
     <div className="min-h-screen bg-brand-bg">
@@ -64,6 +64,22 @@ export default async function BrowseJobsPage({
               </option>
             ))}
           </select>
+          <select name="department" className="input" defaultValue={filters.department ?? ""}>
+            <option value="">Any department</option>
+            {DEPARTMENTS.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+          <select name="shift" className="input" defaultValue={filters.shift ?? ""}>
+            <option value="">Any shift</option>
+            {SHIFTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
           <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 lg:col-span-2">
             <input
               type="checkbox"
@@ -74,7 +90,7 @@ export default async function BrowseJobsPage({
             />
             Only jobs open to freshers / students
           </label>
-          <div className="flex gap-2 lg:col-span-2 lg:justify-end">
+          <div className="flex gap-2 lg:col-span-4 lg:justify-end">
             {hasFilters && (
               <Link href="/jobseeker/jobs" className="btn-secondary">
                 Clear

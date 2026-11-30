@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
-import { AppPage, ApplicationBadge, EmptyState, PageHeader, StatCard } from "@/components/ui";
+import { AppPage, ApplicationBadge, DashboardHero, EmptyState, StatCard } from "@/components/ui";
 import { requireJobSeeker, isGoldActive } from "@/lib/access";
-import { employmentTypeLabel, formatSalary, profileCompleteness, statusInfo } from "@/lib/labels";
+import { ACTIVE_STATUSES, employmentTypeLabel, formatDateTime, formatSalary, profileCompleteness, statusInfo } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 export default async function JobSeekerDashboard() {
   const { user, profile } = await requireJobSeeker();
   const gold = isGoldActive(profile);
-  const completeness = profileCompleteness(profile);
-
-  const [applications, statusCounts, savedCount] = await Promise.all([
+  const [applications, statusCounts, savedCount, credentialCount, actionItems, upcoming] = await Promise.all([
     prisma.application.findMany({
       where: { jobSeekerId: profile.id },
       include: { job: { include: { employer: { select: { companyName: true } } } } },
@@ -23,9 +21,25 @@ export default async function JobSeekerDashboard() {
       _count: true,
     }),
     prisma.savedJob.count({ where: { jobSeekerId: profile.id } }),
+    prisma.credential.count({ where: { jobSeekerId: profile.id } }),
+    // Things waiting on the candidate: interview times to pick, offers to answer
+    prisma.application.findMany({
+      where: {
+        jobSeekerId: profile.id,
+        OR: [{ interviews: { some: { status: "PROPOSED" } } }, { status: "OFFERED", offer: { status: "SENT" } }],
+      },
+      include: { job: { select: { title: true, employer: { select: { companyName: true } } } } },
+    }),
+    prisma.interview.findMany({
+      where: { status: "CONFIRMED", scheduledAt: { gte: new Date() }, application: { jobSeekerId: profile.id } },
+      include: { application: { select: { id: true, job: { select: { title: true, employer: { select: { companyName: true } } } } } } },
+      orderBy: { scheduledAt: "asc" },
+      take: 3,
+    }),
   ]);
+  const completeness = profileCompleteness({ ...profile, credentialCount });
   const count = (s: string) => statusCounts.find((c) => c.status === s)?._count ?? 0;
-  const active = count("APPLIED") + count("SHORTLISTED");
+  const active = ACTIVE_STATUSES.reduce((n, s) => n + count(s), 0);
 
   // Recommended: open jobs matching their specialty (or freshers-friendly jobs if no specialty yet)
   const recommended = await prisma.job.findMany({
@@ -53,20 +67,51 @@ export default async function JobSeekerDashboard() {
     <div className="min-h-screen bg-brand-bg">
       <Navbar />
       <AppPage>
-        <PageHeader
-          title={
-            <>
-              Hi, {firstName}
-              {gold && <span className="badge ml-2 bg-brand-gold/15 align-middle text-brand-gold">Gold Member</span>}
-            </>
-          }
+        <DashboardHero
+          eyebrow={gold ? "Gold member" : "Your job search"}
+          title={`Hi, ${firstName}`}
           subtitle={profile.headline ?? "Here's what's happening with your job search."}
           actions={
-            <Link href="/jobseeker/jobs" className="btn-primary">
+            <Link href="/jobseeker/jobs" className="btn bg-white text-brand-navy hover:bg-brand-sun">
               Find jobs
             </Link>
           }
         />
+
+        {actionItems.length > 0 && (
+          <div className="panel mt-6 border-brand-gold/50 bg-brand-gold/5">
+            <p className="font-semibold text-brand-navy">Action needed</p>
+            <ul className="mt-2 space-y-1.5">
+              {actionItems.map((a) => (
+                <li key={a.id}>
+                  <Link href={`/jobseeker/applications/${a.id}`} className="text-sm text-brand-navy hover:text-brand-blue">
+                    {a.status === "OFFERED" ? "Respond to your offer from " : "Pick an interview time with "}
+                    <strong>{a.job.employer.companyName}</strong> ({a.job.title}) →
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {upcoming.length > 0 && (
+          <div className="panel mt-6">
+            <p className="font-semibold text-brand-navy">Upcoming interviews</p>
+            <ul className="mt-2 space-y-1.5 text-sm">
+              {upcoming.map((i) => (
+                <li key={i.id}>
+                  <Link href={`/jobseeker/applications/${i.application.id}`} className="hover:text-brand-blue">
+                    <span className="font-medium text-brand-navy">{formatDateTime(i.scheduledAt!)}</span>
+                    <span className="text-slate-600">
+                      {" "}
+                      · {i.application.job.employer.companyName} · {i.application.job.title}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {completeness.percent < 100 && (
           <div className="panel mt-6">
@@ -89,8 +134,8 @@ export default async function JobSeekerDashboard() {
 
         <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           <StatCard label="In progress" value={active} hint="Applied or shortlisted" href="/jobseeker/applications" />
-          <StatCard label="Shortlisted" value={count("SHORTLISTED")} tone="blue" href="/jobseeker/applications" />
-          <StatCard label="Offers / hired" value={count("HIRED")} tone="green" href="/jobseeker/applications" />
+          <StatCard label="Interviews" value={count("INTERVIEW")} tone="blue" href="/jobseeker/applications" />
+          <StatCard label="Offers / hired" value={count("OFFERED") + count("HIRED")} tone="green" href="/jobseeker/applications" />
           <StatCard label="Saved jobs" value={savedCount} tone="gold" href="/jobseeker/saved" />
         </div>
 
@@ -111,7 +156,7 @@ export default async function JobSeekerDashboard() {
             ) : (
               <div className="space-y-2">
                 {applications.map((app) => (
-                  <Link key={app.id} href={`/jobs/${app.job.id}`} className="panel flex items-center justify-between gap-3 py-4 hover:border-brand-blue">
+                  <Link key={app.id} href={`/jobseeker/applications/${app.id}`} className="panel flex items-center justify-between gap-3 py-4 hover:border-brand-blue">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-brand-navy">{app.job.title}</p>
                       <p className="truncate text-xs text-slate-500">

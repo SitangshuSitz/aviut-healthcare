@@ -5,8 +5,9 @@ import { ApplicantCard } from "@/components/ApplicantCard";
 import { JobStatusToggle } from "@/components/JobStatusToggle";
 import { AppPage, EmptyState, JobStatusBadge, SubscriptionRequired } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
-import { employmentTypeLabel, formatSalary } from "@/lib/labels";
+import { employmentTypeLabel, formatSalary, shiftLabel } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { applicantCardInclude } from "@/lib/pipeline";
 
 export default async function EmployerJobDetail({ params }: { params: { id: string } }) {
   const { profile } = await requireEmployer();
@@ -22,12 +23,13 @@ export default async function EmployerJobDetail({ params }: { params: { id: stri
   const applications = active
     ? await prisma.application.findMany({
         where: { jobId: job.id },
-        include: { jobSeeker: { include: { user: { select: { name: true, email: true } } } } },
-        // Withdrawn last, then newest first
+        include: applicantCardInclude,
         orderBy: { createdAt: "desc" },
       })
     : [];
-  applications.sort((a, b) => Number(a.status === "WITHDRAWN") - Number(b.status === "WITHDRAWN"));
+  // Finished applications (not selected / withdrawn / declined) go last
+  const ended = (s: string) => Number(["REJECTED", "WITHDRAWN", "DECLINED"].includes(s));
+  applications.sort((a, b) => ended(a.status) - ended(b.status));
   const salary = formatSalary(job.salaryMin, job.salaryMax);
 
   return (
@@ -46,6 +48,8 @@ export default async function EmployerJobDetail({ params }: { params: { id: stri
               </h1>
               <p className="text-sm text-slate-500">
                 {job.specialty} · {job.location} · {employmentTypeLabel(job.employmentType)}
+                {job.department && ` · ${job.department}`}
+                {shiftLabel(job.shift) && ` · ${shiftLabel(job.shift)}`}
                 {job.freshersWelcome && " · Freshers welcome"}
                 {salary && ` · ${salary}`}
               </p>
@@ -54,10 +58,10 @@ export default async function EmployerJobDetail({ params }: { params: { id: stri
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link href={`/jobs/${job.id}`} className="btn-secondary" target="_blank">
+              <Link href={`/jobs/${job.id}`} className="btn-soft" target="_blank">
                 View as candidate ↗
               </Link>
-              <Link href={`/employer/jobs/${job.id}/edit`} className="btn-secondary">
+              <Link href={`/employer/jobs/${job.id}/edit`} className="btn-soft">
                 Edit
               </Link>
               <JobStatusToggle jobId={job.id} status={job.status} />
@@ -85,7 +89,7 @@ export default async function EmployerJobDetail({ params }: { params: { id: stri
         ) : (
           <div className="space-y-3">
             {applications.map((app) => (
-              <ApplicantCard key={app.id} app={app} />
+              <ApplicantCard key={app.id} app={{ ...app, job: undefined }} />
             ))}
           </div>
         )}

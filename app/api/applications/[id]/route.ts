@@ -3,66 +3,87 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isSubscriptionActive } from "@/lib/access";
-import { EMPLOYER_APPLICATION_STATUSES } from "@/lib/labels";
+import { EMPLOYER_MOVES, WITHDRAWABLE_STATUSES, statusInfo } from "@/lib/labels";
+import { addEvent, candidateApplication, employerApplication, setStatus } from "@/lib/pipeline";
 
 const employerSchema = z
   .object({
-    status: z.enum(EMPLOYER_APPLICATION_STATUSES).optional(),
+    status: z.enum(["APPLIED", "SCREENING", "HIRED", "REJECTED"]).optional(),
     employerNote: z.string().max(2000).optional(),
   })
   .refine((d) => d.status !== undefined || d.employerNote !== undefined, { message: "Nothing to update" });
 
-const seekerSchema = z.object({ status: z.literal("WITHDRAWN") });
+const candidateSchema = z.object({ status: z.literal("WITHDRAWN") });
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
-  if (!session?.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const application = await prisma.application.findUnique({
-    where: { id: params.id },
-    include: { job: { include: { employer: true } }, jobSeeker: true },
-  });
   const body = await req.json().catch(() => ({}));
 
   // Candidate withdrawing their own application
-  if (session.user.role === "JOBSEEKER") {
-    if (!application || application.jobSeeker.userId !== session.user.id) {
-      return NextResponse.json({ error: "Application not found" }, { status: 404 });
-    }
-    if (!seekerSchema.safeParse(body).success) {
-      return NextResponse.json({ error: "Invalid input" }, { status: 400 });
-    }
-    if (!["APPLIED", "SHORTLISTED"].includes(application.status)) {
+  if (session?.user?.role === "JOBSEEKER") {
+    const res = await candidateApplication(params.id);
+    if ("error" in res) return res.error;
+    const { app } = res;
+    if (!candidateSchema.safeParse(body).success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+    if (!WITHDRAWABLE_STATUSES.includes(app.status)) {
       return NextResponse.json({ error: "This application can no longer be withdrawn" }, { status: 409 });
     }
-    const updated = await prisma.application.update({ where: { id: params.id }, data: { status: "WITHDRAWN" } });
-    return NextResponse.json({ application: updated });
+    await prisma.$transaction(async (tx) => {
+      await tx.interview.updateMany({
+        where: { applicationId: app.id, status: { in: ["PROPOSED", "CONFIRMED"] } },
+        data: { status: "CANCELLED" },
+      });
+      await setStatus(tx, app, "WITHDRAWN", "CANDIDATE", "Candidate withdrew the application");
+    });
+    return NextResponse.json({ ok: true });
   }
 
-  // Employer updating status or their private note
-  if (session.user.role !== "EMPLOYER") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!application || application.job.employer.userId !== session.user.id) {
-    return NextResponse.json({ error: "Application not found" }, { status: 404 });
-  }
-  if (!isSubscriptionActive(application.job.employer)) {
-    return NextResponse.json({ error: "An active subscription is required to manage applicants." }, { status: 402 });
-  }
-  if (application.status === "WITHDRAWN") {
-    return NextResponse.json({ error: "The candidate withdrew this application" }, { status: 409 });
-  }
+  // Employer moving the candidate through the pipeline, or editing their private note
+  const res = await employerApplication(params.id);
+  if ("error" in res) return res.error;
+  const { app } = res;
 
   const parsed = employerSchema.safeParse(body);
-  if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid input" }, { status: 400 });
+  const { status, employerNote } = parsed.data;
 
-  const updated = await prisma.application.update({
-    where: { id: params.id },
-    data: parsed.data,
+  // Strict pipeline: only the moves listed in EMPLOYER_MOVES. Interview / offer stages are reached by
+  // scheduling an interview or sending an offer, not from here.
+  if (status && status !== app.status && !(EMPLOYER_MOVES[app.status] ?? []).includes(status)) {
+    const hint =
+      ["WITHDRAWN", "DECLINED"].includes(app.status)
+        ? "The candidate has left this process."
+        : app.status === "HIRED"
+          ? "This candidate is already hired."
+          : `You can't move from ${statusInfo(app.status).label} to ${statusInfo(status).label}.`;
+    return NextResponse.json({ error: hint }, { status: 409 });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    if (employerNote !== undefined) {
+      await tx.application.update({ where: { id: app.id }, data: { employerNote } });
+    }
+    if (status && status !== app.status) {
+      if (app.offer?.status === "SENT") {
+        if (status === "HIRED") {
+          // Candidate accepted outside the app
+          await tx.offer.update({ where: { id: app.offer.id }, data: { status: "ACCEPTED", respondedAt: new Date() } });
+          await addEvent(tx, { applicationId: app.id, actor: "EMPLOYER", type: "OFFER", message: "Offer acceptance confirmed by the company" });
+        } else {
+          await tx.offer.update({ where: { id: app.offer.id }, data: { status: "WITHDRAWN" } });
+          await addEvent(tx, { applicationId: app.id, actor: "EMPLOYER", type: "OFFER", message: "Offer withdrawn" });
+        }
+      }
+      // Moving back before the interview stage, or rejecting, cancels open interviews
+      if (["REJECTED", "SCREENING", "APPLIED"].includes(status)) {
+        await tx.interview.updateMany({
+          where: { applicationId: app.id, status: { in: ["PROPOSED", "CONFIRMED"] } },
+          data: { status: "CANCELLED" },
+        });
+      }
+      await setStatus(tx, app, status, "EMPLOYER");
+    }
   });
 
-  return NextResponse.json({ application: updated });
+  return NextResponse.json({ ok: true });
 }

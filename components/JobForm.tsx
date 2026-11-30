@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { EMPLOYMENT_TYPES } from "@/lib/labels";
+import { CREDENTIAL_SUGGESTIONS, DEPARTMENTS, EMPLOYMENT_TYPES, SHIFTS } from "@/lib/labels";
 
 export type JobFormValues = {
   title: string;
@@ -13,6 +13,11 @@ export type JobFormValues = {
   description: string;
   salaryMin: number | null;
   salaryMax: number | null;
+  department: string | null;
+  shift: string | null;
+  qualification: string | null;
+  requiredCertifications: string | null;
+  minExperience: number | null;
 };
 
 const EMPTY: JobFormValues = {
@@ -24,6 +29,11 @@ const EMPTY: JobFormValues = {
   description: "",
   salaryMin: null,
   salaryMax: null,
+  department: null,
+  shift: null,
+  qualification: null,
+  requiredCertifications: null,
+  minExperience: null,
 };
 
 /** Used for both "Post a Job" (no jobId) and "Edit job" (with jobId). */
@@ -34,6 +44,11 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
     ...start,
     salaryMin: start.salaryMin?.toString() ?? "",
     salaryMax: start.salaryMax?.toString() ?? "",
+    minExperience: start.minExperience?.toString() ?? "",
+    department: start.department ?? "",
+    shift: start.shift ?? "",
+    qualification: start.qualification ?? "",
+    requiredCertifications: start.requiredCertifications ?? "",
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -51,6 +66,8 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
         ...v,
         salaryMin: v.salaryMin ? Number(v.salaryMin) : null,
         salaryMax: v.salaryMax ? Number(v.salaryMax) : null,
+        minExperience: v.minExperience === "" ? null : Number(v.minExperience),
+        shift: v.shift || null,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -105,6 +122,60 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
           />
           <span className="text-sm text-slate-700">Freshers / students welcome</span>
         </label>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="label">Department</label>
+          <input
+            className="input"
+            list="department-suggestions"
+            placeholder="e.g. ICU / Critical Care"
+            value={v.department}
+            onChange={set("department")}
+          />
+          <datalist id="department-suggestions">
+            {DEPARTMENTS.map((d) => (
+              <option key={d} value={d} />
+            ))}
+          </datalist>
+        </div>
+        <div>
+          <label className="label">Shift</label>
+          <select className="input" value={v.shift} onChange={set("shift")}>
+            <option value="">Not specified</option>
+            {SHIFTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="sm:col-span-2">
+          <label className="label">Qualification required</label>
+          <input className="input" placeholder="e.g. B.Sc Nursing / GNM" value={v.qualification} onChange={set("qualification")} />
+        </div>
+        <div>
+          <label className="label">Min. experience (years)</label>
+          <input type="number" min={0} max={40} className="input" placeholder="0" value={v.minExperience} onChange={set("minExperience")} />
+        </div>
+      </div>
+      <div>
+        <label className="label">Required licences / certifications</label>
+        <input
+          className="input"
+          list="cert-suggestions"
+          placeholder="Comma-separated, e.g. Nursing Council registration, BLS, ACLS"
+          value={v.requiredCertifications}
+          onChange={set("requiredCertifications")}
+        />
+        <datalist id="cert-suggestions">
+          {CREDENTIAL_SUGGESTIONS.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
+        <p className="mt-1 text-xs text-slate-500">Applicants are checked against this list on their application page.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SaveJobButton } from "@/components/SaveJobButton";
 import { ApplicationBadge } from "@/components/ui";
-import { employmentTypeLabel, formatSalary } from "@/lib/labels";
+import { employmentTypeLabel, formatSalary, shiftLabel } from "@/lib/labels";
 
 export type JobListItemData = {
   id: string;
@@ -10,6 +10,8 @@ export type JobListItemData = {
   location: string;
   employmentType: string;
   freshersWelcome: boolean;
+  department?: string | null;
+  shift?: string | null;
   salaryMin: number | null;
   salaryMax: number | null;
   status: string;
@@ -51,6 +53,8 @@ export function JobListItem({
         <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
           <span className="badge bg-slate-100 text-slate-600">{employmentTypeLabel(job.employmentType)}</span>
           <span className="badge bg-slate-100 text-slate-600">{job.specialty}</span>
+          {job.department && <span className="badge bg-slate-100 text-slate-600">{job.department}</span>}
+          {shiftLabel(job.shift) && <span className="badge bg-slate-100 text-slate-600">{shiftLabel(job.shift)}</span>}
           {job.freshersWelcome && <span className="badge bg-brand-green/15 text-brand-green">Freshers welcome</span>}
           {salary && <span className="font-medium text-brand-blue">{salary}</span>}
           <span className="text-slate-400">· {postedAgo(job.createdAt)}</span>

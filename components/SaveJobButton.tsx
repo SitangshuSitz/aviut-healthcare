@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Icon } from "@/components/Icon";
 
 export function SaveJobButton({
   jobId,
@@ -39,7 +40,8 @@ export function SaveJobButton({
         saved ? "border-brand-gold bg-brand-gold/10 text-brand-gold" : "border-slate-200 bg-white text-slate-600 hover:border-brand-blue"
       }`}
     >
-      {saved ? "★ Saved" : "☆ Save"}
+      <Icon name="bookmark" filled={saved} className="mr-1 h-3.5 w-3.5" />
+      {saved ? "Saved" : "Save"}
     </button>
   );
 }

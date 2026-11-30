@@ -35,13 +35,14 @@ A healthcare professional hiring platform (Zoho-style) built with Next.js, Prism
 
 All demo accounts use the password `password123`. Choose the matching tab (Student / Professional or Company) on the login page.
 
-| Login | What you'll see |
-|---|---|
-| `employer@demo.com` | Company with an active plan, jobs, applicants in every status |
-| `company2@demo.com` | Company with no plan yet (subscribe prompts) |
-| `jobseeker@demo.com` | Professional, 5 yrs experience, shortlisted + saved jobs |
-| `student@demo.com` | Final-year student, incomplete profile, internship application |
-| `physio@demo.com` | Professional with Gold membership (sees employer contacts) |
+| Login | Tab | What you'll see |
+|---|---|---|
+| `employer@demo.com` | Company | Active plan; applicants at every stage (new, interview, offer, hired) |
+| `company2@demo.com` | Company | No plan yet (subscribe prompts) |
+| `jobseeker@demo.com` | Student / Professional | Confirmed interview, licences (one expiring soon) |
+| `student@demo.com` | Student / Professional | Interview invitation: pick a time |
+| `physio@demo.com` | Student / Professional | Gold member with a job offer to accept or decline |
+| `nurse@demo.com` | Student / Professional | New applicant with an expired registration |
 
 These are created only by `npm run db:seed`. Don't run the seed against your production database.
 

@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { SaveJobButton } from "@/components/SaveJobButton";
-import { employmentTypeLabel, formatSalary, statusInfo } from "@/lib/labels";
+import { employmentTypeLabel, formatSalary, shiftLabel, splitSkills, statusInfo } from "@/lib/labels";
 
 type JobDetail = {
   id: string;
@@ -15,6 +15,11 @@ type JobDetail = {
   location: string;
   employmentType: string;
   freshersWelcome: boolean;
+  department: string | null;
+  shift: string | null;
+  qualification: string | null;
+  requiredCertifications: string | null;
+  minExperience: number | null;
   status: string;
   description: string;
   salaryMin: number | null;
@@ -121,10 +126,37 @@ export default function JobDetailPage() {
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
             <span className="badge bg-slate-100 text-slate-600">{employmentTypeLabel(job.employmentType)}</span>
             <span className="badge bg-slate-100 text-slate-600">{job.specialty}</span>
+            {job.department && <span className="badge bg-slate-100 text-slate-600">{job.department}</span>}
+            {shiftLabel(job.shift) && <span className="badge bg-slate-100 text-slate-600">{shiftLabel(job.shift)}</span>}
             {job.freshersWelcome && <span className="badge bg-brand-green/15 text-brand-green">Freshers welcome</span>}
             {job.status !== "OPEN" && <span className="badge bg-slate-100 text-slate-500">No longer accepting applications</span>}
           </div>
           {salary && <p className="mt-3 text-sm font-semibold text-brand-blue">{salary}</p>}
+
+          {(job.qualification || job.minExperience || job.requiredCertifications) && (
+            <div className="mt-5 rounded-lg bg-slate-50 p-4 text-sm">
+              <h2 className="font-semibold text-brand-navy">Requirements</h2>
+              <ul className="mt-1 space-y-1 text-slate-600">
+                {job.qualification && <li><span className="text-slate-500">Qualification:</span> {job.qualification}</li>}
+                {job.minExperience ? <li><span className="text-slate-500">Experience:</span> at least {job.minExperience} year{job.minExperience === 1 ? "" : "s"} of experience</li> : null}
+                {splitSkills(job.requiredCertifications).length > 0 && (
+                  <li className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-slate-500">Licences / certifications:</span>
+                    {splitSkills(job.requiredCertifications).map((c) => (
+                      <span key={c} className="badge bg-white text-slate-600 ring-1 ring-slate-200">
+                        {c}
+                      </span>
+                    ))}
+                  </li>
+                )}
+              </ul>
+              {role === "JOBSEEKER" && splitSkills(job.requiredCertifications).length > 0 && (
+                <Link href="/jobseeker/credentials" className="mt-2 inline-block text-xs text-brand-blue">
+                  Add your licences so the company can see you meet these →
+                </Link>
+              )}
+            </div>
+          )}
 
           <h2 className="mt-6 text-sm font-semibold text-brand-navy">About the job</h2>
           <p className="mt-1 whitespace-pre-line text-sm text-slate-600">{job.description}</p>
@@ -139,7 +171,7 @@ export default function JobDetailPage() {
                   </span>
                   <span className="text-sm text-slate-500">{statusInfo(applicationStatus!).studentHint}</span>
                   <Link href="/jobseeker/applications" className="text-sm text-brand-blue">
-                    My applications →
+                    Track it in My applications →
                   </Link>
                 </div>
               ) : job.status !== "OPEN" ? (
@@ -163,7 +195,7 @@ export default function JobDetailPage() {
                     </button>
                   )}
                   <div>
-                    <button onClick={handleApply} disabled={applying} className="btn-primary px-6 py-2.5">
+                    <button onClick={handleApply} disabled={applying} className="btn-accent px-6 py-2.5">
                       {applying ? "Applying..." : applicationStatus === "WITHDRAWN" ? "Apply again" : "Apply now"}
                     </button>
                     <p className="mt-2 text-xs text-slate-400">

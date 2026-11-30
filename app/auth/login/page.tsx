@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
+import { Icon } from "@/components/Icon";
 
 type PortalRole = "JOBSEEKER" | "EMPLOYER";
 
@@ -12,7 +13,6 @@ const PORTALS: Record<
   PortalRole,
   {
     tab: string;
-    icon: string;
     title: string;
     subtitle: string;
     emailLabel: string;
@@ -26,7 +26,6 @@ const PORTALS: Record<
 > = {
   JOBSEEKER: {
     tab: "Student / Professional",
-    icon: "🎓",
     title: "Welcome back",
     subtitle: "Log in to find internships, first jobs and your next healthcare role.",
     emailLabel: "Email",
@@ -43,7 +42,6 @@ const PORTALS: Record<
   },
   EMPLOYER: {
     tab: "Company",
-    icon: "🏥",
     title: "Company login",
     subtitle: "Log in to post openings and manage applicants for your facility.",
     emailLabel: "Work email",
@@ -138,7 +136,6 @@ function LoginForm() {
                   role === key ? "bg-white text-brand-navy shadow" : "text-slate-500 hover:text-brand-navy"
                 }`}
               >
-                <span aria-hidden className="mr-1">{PORTALS[key].icon}</span>
                 {PORTALS[key].tab}
               </button>
             ))}
@@ -151,7 +148,7 @@ function LoginForm() {
             <ul className="my-5 space-y-1.5 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
               {portal.highlights.map((h) => (
                 <li key={h} className="flex gap-2">
-                  <span className="text-brand-green">✓</span>
+                  <Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />
                   {h}
                 </li>
               ))}

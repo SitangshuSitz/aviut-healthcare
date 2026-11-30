@@ -2,6 +2,7 @@ import { Navbar } from "@/components/Navbar";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
 import { formatRupees, PLAN_AMOUNTS } from "@/lib/razorpay";
 import { RazorpayButton } from "@/components/RazorpayButton";
+import { Icon } from "@/components/Icon";
 
 export default async function EmployerBillingPage() {
   const { user, profile } = await requireEmployer();
@@ -36,9 +37,9 @@ export default async function EmployerBillingPage() {
             <span className="text-base font-medium text-slate-500">/month</span>
           </p>
           <ul className="mt-4 space-y-2 text-sm text-slate-600">
-            <li>✓ Post unlimited healthcare job openings</li>
-            <li>✓ View full applicant contact details</li>
-            <li>✓ Applicant tracking &amp; status management</li>
+            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />Post unlimited healthcare job openings</li>
+            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />View full applicant contact details</li>
+            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />Applicant tracking &amp; status management</li>
           </ul>
           <RazorpayButton
             plan="EMPLOYER_SUBSCRIPTION"

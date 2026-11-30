@@ -36,6 +36,7 @@ export default async function CompanyProfilePage() {
               companyWebsite: profile.companyWebsite,
               contactPhone: profile.contactPhone,
               city: profile.city,
+              bedCount: profile.bedCount,
               about: profile.about,
             }}
           />

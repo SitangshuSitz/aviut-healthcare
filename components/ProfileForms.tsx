@@ -22,7 +22,7 @@ function SaveBar({ state, label = "Save profile" }: { state: SaveState; label?: 
       <button type="submit" disabled={state.status === "saving"} className="btn-primary px-6 py-2.5">
         {state.status === "saving" ? "Saving..." : label}
       </button>
-      {state.status === "saved" && <span className="text-sm text-brand-green">✓ Saved</span>}
+      {state.status === "saved" && <span className="text-sm text-brand-green">Saved</span>}
       {state.status === "error" && <span className="text-sm text-brand-red">{state.message}</span>}
     </div>
   );
@@ -206,20 +206,21 @@ export type CompanyProfileValues = {
   companyWebsite: string | null;
   contactPhone: string | null;
   city: string | null;
+  bedCount: number | null;
   about: string | null;
 };
 
 export function CompanyProfileForm({ initial }: { initial: CompanyProfileValues }) {
   const router = useRouter();
-  const [v, setV] = useState(initial);
+  const [v, setV] = useState({ ...initial, bedCount: initial.bedCount?.toString() ?? "" });
   const [state, setState] = useState<SaveState>({ status: "idle" });
-  const set = (k: keyof CompanyProfileValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setV({ ...v, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setState({ status: "saving" });
-    const result = await saveProfile(v);
+    const result = await saveProfile({ ...v, bedCount: numOrNull(v.bedCount) });
     setState(result);
     if (result.status === "saved") router.refresh();
   }
@@ -232,9 +233,15 @@ export function CompanyProfileForm({ initial }: { initial: CompanyProfileValues 
             <label className="label">Company / Hospital name</label>
             <input className="input" value={v.companyName} onChange={set("companyName")} required />
           </div>
-          <div>
-            <label className="label">City</label>
-            <input className="input" value={v.city ?? ""} onChange={set("city")} />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="label">City</label>
+              <input className="input" value={v.city ?? ""} onChange={set("city")} />
+            </div>
+            <div>
+              <label className="label">Beds</label>
+              <input className="input" type="number" min={0} placeholder="e.g. 250" value={v.bedCount} onChange={set("bedCount")} />
+            </div>
           </div>
         </div>
         <div>

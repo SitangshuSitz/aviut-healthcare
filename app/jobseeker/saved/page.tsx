@@ -26,7 +26,7 @@ export default async function SavedJobsPage() {
           {saved.length === 0 ? (
             <EmptyState
               title="Nothing saved yet"
-              text="Tap ☆ Save on any job to keep it here."
+              text="Tap Save on any job to keep it here."
               action={{ href: "/jobseeker/jobs", label: "Browse jobs" }}
             />
           ) : (

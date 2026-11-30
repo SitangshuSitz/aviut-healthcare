@@ -21,7 +21,7 @@ export function JobStatusToggle({ jobId, status }: { jobId: string; status: stri
   }
 
   return (
-    <button onClick={toggle} disabled={busy} className="btn-secondary">
+    <button onClick={toggle} disabled={busy} className="btn-soft">
       {busy ? "Updating..." : isOpen ? "Close job" : "Reopen job"}
     </button>
   );

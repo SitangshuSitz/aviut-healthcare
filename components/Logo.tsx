@@ -18,18 +18,27 @@ export function LogoMark({ size = 36 }: { size?: number }) {
   );
 }
 
-export function Logo({ size = 36, withTagline = true }: { size?: number; withTagline?: boolean }) {
+export function Logo({
+  size = 36,
+  withTagline = true,
+  onDark = false,
+}: {
+  size?: number;
+  withTagline?: boolean;
+  /** White wordmark for navy backgrounds */
+  onDark?: boolean;
+}) {
   return (
     <span className="inline-flex items-center gap-2 select-none">
       <LogoMark size={size} />
       <span className="flex flex-col leading-none">
         <span className="flex items-baseline gap-1">
-          <span className="font-extrabold tracking-tight text-brand-navy" style={{ fontSize: size * 0.55 }}>
+          <span className={`font-extrabold tracking-tight ${onDark ? "text-white" : "text-brand-navy"}`} style={{ fontSize: size * 0.55 }}>
             AVIUT
           </span>
         </span>
         {withTagline && (
-          <span className="font-semibold text-brand-blue" style={{ fontSize: size * 0.32 }}>
+          <span className={`font-semibold ${onDark ? "text-brand-sun" : "text-brand-blue"}`} style={{ fontSize: size * 0.32 }}>
             Healthcare
           </span>
         )}

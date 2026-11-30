@@ -37,13 +37,22 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     // Re-applying after withdrawing
     const application = await prisma.application.update({
       where: { id: existing.id },
-      data: { status: "APPLIED", coverNote: parsed.data.coverNote },
+      data: {
+        status: "APPLIED",
+        coverNote: parsed.data.coverNote,
+        events: { create: { actor: "CANDIDATE", type: "STATUS", fromStatus: existing.status, toStatus: "APPLIED", message: "Applied again" } },
+      },
     });
     return NextResponse.json({ application });
   }
 
   const application = await prisma.application.create({
-    data: { jobId: job.id, jobSeekerId: seekerProfile.id, coverNote: parsed.data.coverNote },
+    data: {
+      jobId: job.id,
+      jobSeekerId: seekerProfile.id,
+      coverNote: parsed.data.coverNote,
+      events: { create: { actor: "CANDIDATE", type: "STATUS", toStatus: "APPLIED", message: "Applied" } },
+    },
   });
 
   return NextResponse.json({ application });

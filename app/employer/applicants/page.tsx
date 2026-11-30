@@ -3,11 +3,19 @@ import { Navbar } from "@/components/Navbar";
 import { ApplicantCard } from "@/components/ApplicantCard";
 import { AppPage, EmptyState, PageHeader, SubscriptionRequired } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
-import { APPLICATION_STATUS } from "@/lib/labels";
+import { ACTIVE_STATUSES, APPLICATION_STATUS } from "@/lib/labels";
+import { applicantCardInclude } from "@/lib/pipeline";
 import { prisma } from "@/lib/prisma";
 
-const FILTERS = ["ALL", "APPLIED", "SHORTLISTED", "HIRED", "REJECTED", "WITHDRAWN"] as const;
-const FILTER_LABEL: Record<string, string> = { ALL: "All", APPLIED: "To review" };
+// Default view is the active pipeline; finished applications (hired, not selected, withdrawn) have their own tabs.
+const FILTERS = ["ACTIVE", "APPLIED", "SCREENING", "INTERVIEW", "OFFERED", "HIRED", "REJECTED", "WITHDRAWN", "DECLINED", "ALL"] as const;
+const FILTER_LABEL: Record<string, string> = { ACTIVE: "Active", ALL: "All", APPLIED: "To review" };
+
+function statusWhere(filter: string) {
+  if (filter === "ALL") return {};
+  if (filter === "ACTIVE") return { status: { in: ACTIVE_STATUSES } };
+  return { status: filter };
+}
 
 export default async function AllApplicantsPage({
   searchParams,
@@ -16,7 +24,7 @@ export default async function AllApplicantsPage({
 }) {
   const { profile } = await requireEmployer();
   const active = isSubscriptionActive(profile);
-  const status = FILTERS.includes(searchParams.status as any) ? searchParams.status! : "ALL";
+  const status = FILTERS.includes(searchParams.status as any) ? searchParams.status! : "ACTIVE";
 
   const jobs = await prisma.job.findMany({
     where: { employerId: profile.id },
@@ -34,24 +42,23 @@ export default async function AllApplicantsPage({
     prisma.application.groupBy({ by: ["status"], where, _count: true }),
     active
       ? prisma.application.findMany({
-          where: { ...where, ...(status !== "ALL" ? { status } : {}) },
-          include: {
-            job: { select: { id: true, title: true } },
-            jobSeeker: { include: { user: { select: { name: true, email: true } } } },
-          },
+          where: { ...where, ...statusWhere(status) },
+          include: applicantCardInclude,
           orderBy: { createdAt: "desc" },
           take: 200,
         })
       : Promise.resolve([]),
   ]);
   const countFor = (s: string) =>
-    s === "ALL" ? counts.reduce((n, c) => n + c._count, 0) : counts.find((c) => c.status === s)?._count ?? 0;
+    counts
+      .filter((c) => (s === "ALL" ? true : s === "ACTIVE" ? ACTIVE_STATUSES.includes(c.status) : c.status === s))
+      .reduce((n, c) => n + c._count, 0);
 
   const href = (next: { status?: string; job?: string }) => {
     const p = new URLSearchParams();
     const s = next.status ?? status;
     const j = "job" in next ? next.job : jobId;
-    if (s !== "ALL") p.set("status", s);
+    if (s !== "ACTIVE") p.set("status", s);
     if (j) p.set("job", j);
     const q = p.toString();
     return `/employer/applicants${q ? `?${q}` : ""}`;
@@ -88,7 +95,7 @@ export default async function AllApplicantsPage({
 
               {jobs.length > 1 && (
                 <form method="get" className="flex items-center gap-2">
-                  {status !== "ALL" && <input type="hidden" name="status" value={status} />}
+                  {status !== "ACTIVE" && <input type="hidden" name="status" value={status} />}
                   <select name="job" defaultValue={jobId ?? ""} className="input w-auto py-1.5 text-sm">
                     <option value="">All jobs</option>
                     {jobs.map((j) => (
@@ -107,11 +114,19 @@ export default async function AllApplicantsPage({
             <div className="mt-4 space-y-3">
               {applications.length === 0 ? (
                 <EmptyState
-                  title={status === "ALL" ? "No applicants yet" : "No applicants with this status"}
+                  title={
+                    status === "ACTIVE"
+                      ? "No one waiting for review"
+                      : status === "ALL"
+                        ? "No applicants yet"
+                        : "No applicants with this status"
+                  }
                   text={
-                    status === "ALL"
-                      ? "Applicants show up here as soon as candidates apply to your jobs."
-                      : undefined
+                    status === "ACTIVE"
+                      ? "New and shortlisted applicants show up here. Hired and closed ones are in their own tabs."
+                      : status === "ALL"
+                        ? "Applicants show up here as soon as candidates apply to your jobs."
+                        : undefined
                   }
                 />
               ) : (

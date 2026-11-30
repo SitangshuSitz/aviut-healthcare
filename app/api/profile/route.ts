@@ -45,6 +45,7 @@ const employerSchema = z.object({
   companyWebsite: url,
   contactPhone: text(20),
   city: text(100),
+  bedCount: z.number().int().min(0).max(100000).nullable().optional(),
   about: text(2000),
 });
 

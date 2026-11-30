@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
-import { AppPage, EmptyState, JobStatusBadge, PageHeader, StatCard } from "@/components/ui";
+import { AppPage, DashboardHero, EmptyState, JobStatusBadge, StatCard } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
-import { employmentTypeLabel } from "@/lib/labels";
+import { employmentTypeLabel, formatDateTime } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 export default async function EmployerDashboard() {
@@ -10,7 +10,7 @@ export default async function EmployerDashboard() {
   const active = isSubscriptionActive(profile);
   const weekAgo = new Date(Date.now() - 7 * 86_400_000);
 
-  const [jobs, statusCounts, newThisWeek, newPerJob] = await Promise.all([
+  const [jobs, statusCounts, newThisWeek, newPerJob, upcomingInterviews] = await Promise.all([
     prisma.job.findMany({
       where: { employerId: profile.id },
       include: { _count: { select: { applications: true } } },
@@ -28,10 +28,20 @@ export default async function EmployerDashboard() {
       where: { job: { employerId: profile.id }, status: "APPLIED" },
       _count: true,
     }),
+    prisma.interview.findMany({
+      where: {
+        status: "CONFIRMED",
+        scheduledAt: { gte: new Date() },
+        application: { job: { employerId: profile.id } },
+      },
+      include: { application: { select: { id: true, jobSeeker: { select: { user: { select: { name: true } } } }, job: { select: { title: true } } } } },
+      orderBy: { scheduledAt: "asc" },
+      take: 5,
+    }),
   ]);
 
   const count = (s: string) => statusCounts.find((c) => c.status === s)?._count ?? 0;
-  const total = statusCounts.filter((c) => c.status !== "WITHDRAWN").reduce((n, c) => n + c._count, 0);
+  const total = statusCounts.reduce((n, c) => n + c._count, 0);
   const toReview = count("APPLIED");
   const toReviewByJob = new Map(newPerJob.map((r) => [r.jobId, r._count]));
   const openJobs = jobs.filter((j) => j.status === "OPEN").length;
@@ -46,16 +56,15 @@ export default async function EmployerDashboard() {
     <div className="min-h-screen bg-brand-bg">
       <Navbar />
       <AppPage>
-        <PageHeader
+        <DashboardHero
+          eyebrow="Company dashboard"
           title={profile.companyName}
-          subtitle="Company dashboard"
+          subtitle={[profile.city, profile.bedCount ? `${profile.bedCount} beds` : null].filter(Boolean).join(" · ") || undefined}
           actions={
             <>
-              <Link href="/employer/applicants" className="btn-secondary">
+              {/* "Post a Job" lives in the navbar on every page, so it isn't repeated here */}
+              <Link href="/employer/applicants" className="btn bg-white text-brand-navy hover:bg-brand-sun">
                 Review applicants
-              </Link>
-              <Link href={active ? "/employer/jobs/new" : "/employer/billing"} className="btn-primary">
-                + Post a job
               </Link>
             </>
           }
@@ -97,10 +106,11 @@ export default async function EmployerDashboard() {
           </Link>
         )}
 
-        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+        <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
           <StatCard label="Open jobs" value={openJobs} hint={`${jobs.length} total`} />
           <StatCard label="Applicants" value={total} hint={`${newThisWeek} new this week`} href="/employer/applicants" tone="blue" />
-          <StatCard label="Shortlisted" value={count("SHORTLISTED")} href="/employer/applicants?status=SHORTLISTED" tone="gold" />
+          <StatCard label="In interview" value={count("INTERVIEW")} href="/employer/applicants?status=INTERVIEW" tone="gold" />
+          <StatCard label="Offers out" value={count("OFFERED")} href="/employer/applicants?status=OFFERED" tone="gold" />
           <StatCard label="Hired" value={count("HIRED")} href="/employer/applicants?status=HIRED" tone="green" />
           <StatCard
             label="Plan"
@@ -110,6 +120,32 @@ export default async function EmployerDashboard() {
             tone={active ? "navy" : "red"}
           />
         </div>
+
+        {upcomingInterviews.length > 0 && (
+          <section className="mt-8">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-brand-navy">Upcoming interviews</h2>
+              <Link href="/employer/interviews" className="text-sm text-brand-blue">
+                All interviews
+              </Link>
+            </div>
+            <div className="panel divide-y divide-slate-100 p-0">
+              {upcomingInterviews.map((i) => (
+                <Link
+                  key={i.id}
+                  href={`/employer/applications/${i.application.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3 hover:bg-slate-50"
+                >
+                  <span className="text-sm">
+                    <span className="font-semibold text-brand-navy">{i.application.jobSeeker.user.name}</span>
+                    <span className="text-slate-500"> · {i.application.job.title}</span>
+                  </span>
+                  <span className="text-sm font-medium text-brand-navy">{formatDateTime(i.scheduledAt!)}</span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {profileIncomplete && (
           <div className="panel mt-6 flex flex-wrap items-center justify-between gap-3">

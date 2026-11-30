@@ -4,13 +4,14 @@ import { Navbar } from "@/components/Navbar";
 import { AppPage, EmptyState, PageHeader, SubscriptionRequired } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
 import { splitSkills } from "@/lib/labels";
+import { CredentialChips } from "@/components/pipeline";
 import { prisma } from "@/lib/prisma";
 
 // Only candidates who switched on "Let companies find my profile" appear here.
 export default async function FindCandidatesPage({
   searchParams,
 }: {
-  searchParams: { q?: string; location?: string; college?: string; year?: string; freshers?: string };
+  searchParams: { q?: string; location?: string; college?: string; year?: string; freshers?: string; registered?: string };
 }) {
   const { profile } = await requireEmployer();
   const active = isSubscriptionActive(profile);
@@ -20,7 +21,8 @@ export default async function FindCandidatesPage({
   const college = searchParams.college?.trim();
   const year = Number(searchParams.year) || undefined;
   const freshers = searchParams.freshers === "1";
-  const hasFilters = !!(q || location || college || year || freshers);
+  const registered = searchParams.registered === "1";
+  const hasFilters = !!(q || location || college || year || freshers || registered);
   const ci = (v: string) => ({ contains: v, mode: "insensitive" as const });
 
   const where: Prisma.JobSeekerProfileWhereInput = {
@@ -31,6 +33,10 @@ export default async function FindCandidatesPage({
     ...(location ? { location: ci(location) } : {}),
     ...(college ? { college: ci(college) } : {}),
     ...(year ? { graduationYear: year } : {}),
+    // Has a council registration that hasn't expired
+    ...(registered
+      ? { credentials: { some: { type: "REGISTRATION", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] } } }
+      : {}),
     ...(freshers ? { OR: [{ yearsExperience: null }, { yearsExperience: 0 }] } : {}),
   };
   // q and freshers both use OR, so combine them with AND when both are present
@@ -45,7 +51,13 @@ export default async function FindCandidatesPage({
   const candidates = active
     ? await prisma.jobSeekerProfile.findMany({
         where,
-        include: { user: { select: { name: true, email: true } } },
+        include: {
+          user: { select: { name: true, email: true } },
+          credentials: {
+            select: { id: true, type: true, name: true, expiresAt: true },
+            orderBy: { type: "asc" },
+          },
+        },
         // Gold members get priority visibility
         orderBy: [{ isGold: "desc" }, { createdAt: "desc" }],
         take: 50,
@@ -85,7 +97,17 @@ export default async function FindCandidatesPage({
                 placeholder="Grad. year"
                 defaultValue={year}
               />
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 lg:col-span-3">
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 lg:col-span-2">
+                <input
+                  type="checkbox"
+                  name="registered"
+                  value="1"
+                  defaultChecked={registered}
+                  className="h-4 w-4 accent-brand-blue"
+                />
+                Has a current council registration
+              </label>
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
                 <input
                   type="checkbox"
                   name="freshers"
@@ -149,6 +171,9 @@ export default async function FindCandidatesPage({
                           ))}
                         </div>
                       )}
+                      <div className="mt-2">
+                        <CredentialChips credentials={c.credentials} />
+                      </div>
                       {c.about && <p className="mt-2 line-clamp-3 text-sm text-slate-600">{c.about}</p>}
                       <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 text-sm">
                         <a href={`mailto:${c.user.email}`} className="btn-primary px-3 py-1.5 text-xs">
