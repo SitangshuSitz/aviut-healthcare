@@ -1,5 +1,6 @@
 // Demo data for local testing: `npm run db:seed` (safe to run more than once).
-// All demo accounts use the password: password123
+// Demo accounts use the password in DEMO_PASSWORD (a private setting).
+// Locally it falls back to "password123"; on the live site, always set your own DEMO_PASSWORD.
 // Don't run this against the production database.
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -31,7 +32,7 @@ async function upsertEmployer(
 ) {
   const user = await prisma.user.upsert({
     where: { email },
-    update: { employerProfile: { update: profile } },
+    update: { passwordHash, employerProfile: { update: profile } },
     create: { email, name, role: "EMPLOYER", passwordHash, employerProfile: { create: profile } },
     include: { employerProfile: true },
   });
@@ -60,7 +61,7 @@ async function upsertSeeker(
 ) {
   const user = await prisma.user.upsert({
     where: { email },
-    update: { jobSeekerProfile: { update: profile } },
+    update: { passwordHash, jobSeekerProfile: { update: profile } },
     create: { email, name, role: "JOBSEEKER", passwordHash, jobSeekerProfile: { create: profile } },
     include: { jobSeekerProfile: true },
   });
@@ -68,7 +69,13 @@ async function upsertSeeker(
 }
 
 async function main() {
-  const passwordHash = await bcrypt.hash("password123", 10);
+  const demoPassword = process.env.DEMO_PASSWORD || "password123";
+  // Refuse the public default when seeding the live database
+  if (!process.env.DEMO_PASSWORD && process.env.NODE_ENV === "production") {
+    throw new Error("Set DEMO_PASSWORD before seeding the live database (the default password is public).");
+  }
+  if (demoPassword.length < 8) throw new Error("DEMO_PASSWORD must be at least 8 characters.");
+  const passwordHash = await bcrypt.hash(demoPassword, 10);
 
   // ---- Companies ----
   const sunrise = await upsertEmployer(passwordHash, "employer@demo.com", "Priya Sharma", {
@@ -438,7 +445,11 @@ async function main() {
     });
   }
 
-  console.log("Seed complete. Password for every account: password123");
+  console.log(
+    process.env.DEMO_PASSWORD
+      ? "Seed complete. Demo accounts use your DEMO_PASSWORD."
+      : "Seed complete. Demo accounts use the local default password (password123)."
+  );
   console.table([
     { login: "employer@demo.com", tab: "Company", view: "Active plan; applicants at every stage" },
     { login: "company2@demo.com", tab: "Company", view: "No plan yet (subscribe prompts)" },

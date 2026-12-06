@@ -33,7 +33,9 @@ A healthcare professional hiring platform (Zoho-style) built with Next.js, Prism
 
 ## Demo logins (after seeding)
 
-All demo accounts use the password `password123`. Choose the matching tab (Student / Professional or Company) on the login page.
+Demo accounts use the password in the private `DEMO_PASSWORD` setting (see `.env.example`). Choose the matching tab (Student / Professional or Company) on the login page.
+
+Seed with `DEMO_PASSWORD=<your password> npm run db:seed`. Running the seed again with a new `DEMO_PASSWORD` changes the demo password. Always set it on the live site.
 
 | Login | Tab | What you'll see |
 |---|---|---|
