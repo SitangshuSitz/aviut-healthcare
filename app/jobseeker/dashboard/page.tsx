@@ -8,7 +8,8 @@ import { prisma } from "@/lib/prisma";
 export default async function JobSeekerDashboard() {
   const { user, profile } = await requireJobSeeker();
   const gold = isGoldActive(profile);
-  const [applications, statusCounts, savedCount, credentialCount, actionItems, upcoming] = await Promise.all([
+  // All dashboard queries run at the same time (each one is a round trip to the database)
+  const [applications, statusCounts, savedCount, credentialCount, actionItems, upcoming, recommended] = await Promise.all([
     prisma.application.findMany({
       where: { jobSeekerId: profile.id },
       include: { job: { include: { employer: { select: { companyName: true } } } } },
@@ -36,32 +37,30 @@ export default async function JobSeekerDashboard() {
       orderBy: { scheduledAt: "asc" },
       take: 3,
     }),
+    // Recommended: open jobs matching their specialty (or freshers-friendly jobs if no specialty yet)
+    prisma.job.findMany({
+      where: {
+        status: "OPEN",
+        applications: { none: { jobSeekerId: profile.id } },
+        ...(profile.specialty
+          ? {
+              OR: [
+                { specialty: { contains: profile.specialty, mode: "insensitive" } },
+                { title: { contains: profile.specialty, mode: "insensitive" } },
+              ],
+            }
+          : { freshersWelcome: true }),
+      },
+      include: { employer: { select: { companyName: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+    }),
   ]);
   const completeness = profileCompleteness({ ...profile, credentialCount });
   const count = (s: string) => statusCounts.find((c) => c.status === s)?._count ?? 0;
   const active = ACTIVE_STATUSES.reduce((n, s) => n + count(s), 0);
 
-  // Recommended: open jobs matching their specialty (or freshers-friendly jobs if no specialty yet)
-  const recommended = await prisma.job.findMany({
-    where: {
-      status: "OPEN",
-      applications: { none: { jobSeekerId: profile.id } },
-      ...(profile.specialty
-        ? {
-            OR: [
-              { specialty: { contains: profile.specialty, mode: "insensitive" } },
-              { title: { contains: profile.specialty, mode: "insensitive" } },
-            ],
-          }
-        : { freshersWelcome: true }),
-    },
-    include: { employer: { select: { companyName: true } } },
-    orderBy: { createdAt: "desc" },
-    take: 4,
-  });
-
-  const { name } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { name: true } });
-  const firstName = name.split(" ")[0] || "there";
+  const firstName = profile.user.name.split(" ")[0] || "there";
 
   return (
     <div className="min-h-screen bg-brand-bg">

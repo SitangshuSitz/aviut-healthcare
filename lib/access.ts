@@ -12,7 +12,7 @@ export async function requireUser() {
 export async function requireEmployer() {
   const user = await requireUser();
   if (user.role !== "EMPLOYER") redirect("/");
-  const profile = await prisma.employerProfile.findUnique({ where: { userId: user.id } });
+  const profile = await prisma.employerProfile.findUnique({ where: { userId: user.id }, include: { user: { select: { name: true } } } });
   if (!profile) redirect("/auth/register?role=employer");
   return { user, profile };
 }
@@ -20,7 +20,7 @@ export async function requireEmployer() {
 export async function requireJobSeeker() {
   const user = await requireUser();
   if (user.role !== "JOBSEEKER") redirect("/");
-  const profile = await prisma.jobSeekerProfile.findUnique({ where: { userId: user.id } });
+  const profile = await prisma.jobSeekerProfile.findUnique({ where: { userId: user.id }, include: { user: { select: { name: true } } } });
   if (!profile) redirect("/auth/register?role=jobseeker");
   return { user, profile };
 }

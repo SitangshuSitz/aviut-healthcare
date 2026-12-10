@@ -9,8 +9,7 @@ export default async function StudentProfilePage() {
   const { user, profile } = await requireJobSeeker();
   const credentialCount = await prisma.credential.count({ where: { jobSeekerId: profile.id } });
   const { percent } = profileCompleteness({ ...profile, credentialCount });
-  // Read from the DB, since the session keeps the name from login time
-  const { name } = await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { name: true } });
+  const name = profile.user.name; // current name (the session keeps the one from login time)
 
   return (
     <div className="min-h-screen bg-brand-bg">
