@@ -35,6 +35,7 @@ model EmployerProfile {
   bedCount               Int?
   about                  String? // short description shown on job pages
   subscriptionStatus     String    @default("NONE") // NONE | ACTIVE | EXPIRED | CANCELLED
+  planId                 String? // STARTER | GROWTH | PRO | QUARTERLY | YEARLY (see lib/plans.ts)
   subscriptionExpiresAt  DateTime?
   razorpaySubscriptionId String?
   createdAt              DateTime  @default(now())
@@ -205,6 +206,7 @@ model Payment {
   userId            String
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   type              String // EMPLOYER_SUBSCRIPTION | JOBSEEKER_GOLD
+  planId            String? // which plan was bought (lib/plans.ts)
   amountPaise       Int
   razorpayOrderId   String?
   razorpayPaymentId String?

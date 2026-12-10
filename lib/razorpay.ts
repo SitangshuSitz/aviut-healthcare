@@ -17,11 +17,7 @@ export function getRazorpay() {
   return instance;
 }
 
-export const PLAN_AMOUNTS = {
-  EMPLOYER_SUBSCRIPTION: Number(process.env.EMPLOYER_PLAN_AMOUNT_PAISE ?? 99900),
-  JOBSEEKER_GOLD: Number(process.env.GOLD_PLAN_AMOUNT_PAISE ?? 29900),
-} as const;
-
+// Plan prices live in lib/plans.ts.
 export function formatRupees(paise: number) {
   return `₹${(paise / 100).toLocaleString("en-IN")}`;
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { activatePayment } from "@/lib/billing";
 
 // Configure this URL in the Razorpay dashboard as a backup to client-side
 // verification, in case the browser closes before /api/razorpay/verify runs.
@@ -14,7 +15,9 @@ export async function POST(req: Request) {
   }
 
   const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
-  if (expected !== signature) {
+  const valid =
+    expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+  if (!valid) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
   }
 
@@ -25,25 +28,8 @@ export async function POST(req: Request) {
     const paymentId = event.payload?.payment?.entity?.id;
     if (orderId) {
       const payment = await prisma.payment.findFirst({ where: { razorpayOrderId: orderId } });
-      if (payment && payment.status !== "PAID") {
-        await prisma.payment.update({
-          where: { id: payment.id },
-          data: { status: "PAID", razorpayPaymentId: paymentId },
-        });
-
-        const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-        if (payment.type === "EMPLOYER_SUBSCRIPTION") {
-          await prisma.employerProfile.updateMany({
-            where: { userId: payment.userId },
-            data: { subscriptionStatus: "ACTIVE", subscriptionExpiresAt: expiresAt },
-          });
-        } else {
-          await prisma.jobSeekerProfile.updateMany({
-            where: { userId: payment.userId },
-            data: { isGold: true, goldExpiresAt: expiresAt },
-          });
-        }
-      }
+      // activatePayment ignores payments that verify already activated
+      if (payment) await activatePayment(payment, paymentId);
     }
   }
 

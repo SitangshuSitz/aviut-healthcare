@@ -10,14 +10,15 @@ declare global {
   }
 }
 
+/** Opens Razorpay checkout for one plan from lib/plans.ts. */
 export function RazorpayButton({
-  plan,
+  planId,
   label,
   className,
   userName,
   userEmail,
 }: {
-  plan: "EMPLOYER_SUBSCRIPTION" | "JOBSEEKER_GOLD";
+  planId: string;
   label: string;
   className?: string;
   userName: string;
@@ -34,7 +35,7 @@ export function RazorpayButton({
       const res = await fetch("/api/razorpay/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ planId }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -47,11 +48,11 @@ export function RazorpayButton({
         key: data.keyId,
         amount: data.amount,
         currency: data.currency,
-        name: "Aviut Healthcare",
-        description: plan === "EMPLOYER_SUBSCRIPTION" ? "Employer Subscription" : "Job Seeker Gold Membership",
+        name: "Aviut",
+        description: data.planName ? `${data.planName} plan` : "Aviut plan",
         order_id: data.orderId,
         prefill: { name: userName, email: userEmail },
-        theme: { color: "#2E6FB0" },
+        theme: { color: "#12305B" },
         handler: async (response: any) => {
           const verifyRes = await fetch("/api/razorpay/verify", {
             method: "POST",

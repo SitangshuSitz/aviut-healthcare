@@ -3,42 +3,43 @@ import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getRazorpay, PLAN_AMOUNTS } from "@/lib/razorpay";
+import { getRazorpay } from "@/lib/razorpay";
+import { PLAN_IDS, findPlan } from "@/lib/plans";
 
-const schema = z.object({
-  plan: z.enum(["EMPLOYER_SUBSCRIPTION", "JOBSEEKER_GOLD"]),
-});
+const schema = z.object({ planId: z.enum(PLAN_IDS) });
 
+// Creates a Razorpay order for one plan from lib/plans.ts. The price always comes from the
+// server-side price list, never from the browser.
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const body = await req.json();
-  const parsed = schema.safeParse(body);
+  const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "Invalid plan" }, { status: 400 });
-  const { plan } = parsed.data;
+  const plan = findPlan(parsed.data.planId)!;
 
-  if (plan === "EMPLOYER_SUBSCRIPTION" && session.user.role !== "EMPLOYER") {
-    return NextResponse.json({ error: "Only employers can purchase this plan" }, { status: 403 });
+  if (plan.audience !== session.user.role) {
+    return NextResponse.json(
+      { error: plan.audience === "EMPLOYER" ? "Only companies can buy this plan" : "Only job seekers can buy Gold" },
+      { status: 403 }
+    );
   }
-  if (plan === "JOBSEEKER_GOLD" && session.user.role !== "JOBSEEKER") {
-    return NextResponse.json({ error: "Only job seekers can purchase this plan" }, { status: 403 });
-  }
 
-  const amount = PLAN_AMOUNTS[plan];
+  const type = plan.audience === "EMPLOYER" ? "EMPLOYER_SUBSCRIPTION" : "JOBSEEKER_GOLD";
+  const amount = plan.price * 100; // paise
 
-  const razorpay = getRazorpay();
-  const order = await razorpay.orders.create({
+  const order = await getRazorpay().orders.create({
     amount,
     currency: "INR",
-    receipt: `${plan}_${session.user.id}_${Date.now()}`,
-    notes: { userId: session.user.id, plan },
+    receipt: `${plan.id}_${Date.now()}`.slice(0, 40),
+    notes: { userId: session.user.id, planId: plan.id },
   });
 
   await prisma.payment.create({
     data: {
       userId: session.user.id,
-      type: plan,
+      type,
+      planId: plan.id,
       amountPaise: amount,
       razorpayOrderId: order.id,
       status: "CREATED",
@@ -49,6 +50,7 @@ export async function POST(req: Request) {
     orderId: order.id,
     amount,
     currency: "INR",
+    planName: plan.name,
     keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
   });
 }

@@ -26,6 +26,7 @@ async function upsertEmployer(
     city?: string;
     about?: string;
     bedCount?: number;
+    planId?: string;
     subscriptionStatus: string;
     subscriptionExpiresAt?: Date;
   }
@@ -86,6 +87,7 @@ async function main() {
     bedCount: 250,
     about:
       "A 250-bed NABH-accredited multispecialty hospital with ICU, cardiology, orthopaedics and a dedicated rehabilitation unit. We run a structured internship programme for nursing and physiotherapy students.",
+    planId: "PRO", // 70 job posts / month
     subscriptionStatus: "ACTIVE",
     subscriptionExpiresAt: new Date(Date.now() + 30 * DAY),
   });

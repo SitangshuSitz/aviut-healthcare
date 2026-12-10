@@ -1,60 +1,57 @@
 import { Navbar } from "@/components/Navbar";
+import { PricingPlans } from "@/components/PricingPlans";
+import { AppPage, PageHeader } from "@/components/ui";
 import { requireJobSeeker, isGoldActive } from "@/lib/access";
-import { formatRupees, PLAN_AMOUNTS } from "@/lib/razorpay";
-import { RazorpayButton } from "@/components/RazorpayButton";
-import { Icon } from "@/components/Icon";
+import { formatDate } from "@/lib/labels";
+import { findPlan } from "@/lib/plans";
+import { prisma } from "@/lib/prisma";
 
 export default async function JobSeekerBillingPage() {
   const { user, profile } = await requireJobSeeker();
   const gold = isGoldActive(profile);
 
+  // Which Gold plan they're on = their latest paid Gold order
+  const lastGold = gold
+    ? await prisma.payment.findFirst({
+        where: { userId: user.id, type: "JOBSEEKER_GOLD", status: "PAID" },
+        orderBy: { createdAt: "desc" },
+        select: { planId: true },
+      })
+    : null;
+  const plan = findPlan(lastGold?.planId);
+
   return (
     <div className="min-h-screen bg-brand-bg">
       <Navbar />
-      <div className="mx-auto max-w-2xl px-4 py-10">
-        <h1 className="text-2xl font-bold text-brand-navy">Gold Membership</h1>
+      <AppPage width="max-w-5xl">
+        <PageHeader title="Gold membership" subtitle="Applying is always free. Gold helps you stand out." />
 
-        <div className="card mt-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-semibold text-brand-navy">Membership Status</p>
-              <p className="text-sm text-slate-500">
-                {gold
-                  ? `Gold active until ${profile.goldExpiresAt?.toLocaleDateString()}`
-                  : "Free membership"}
-              </p>
-            </div>
-            <span className={`badge ${gold ? "bg-brand-gold/15 text-brand-gold" : "bg-slate-100 text-slate-500"}`}>
-              {gold ? "Gold" : "Free"}
-            </span>
+        <div className="panel mt-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Your membership</p>
+            <p className="mt-1 text-xl font-semibold text-brand-navy">{gold ? (plan ? plan.name : "Gold") : "Free"}</p>
+            <p className="text-sm text-slate-500">
+              {gold
+                ? `Gold until ${formatDate(profile.goldExpiresAt!)}. Renewing adds time on top.`
+                : "You can browse and apply to every job for free."}
+            </p>
           </div>
+          <span className={`badge ${gold ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>
+            {gold ? "Gold member" : "Free member"}
+          </span>
         </div>
 
-        <div className="card mt-6 border-2 border-brand-gold">
-          <h2 className="font-semibold text-brand-gold">Gold Membership Plan</h2>
-          <p className="mt-2 text-3xl font-extrabold text-brand-navy">
-            {formatRupees(PLAN_AMOUNTS.JOBSEEKER_GOLD)}
-            <span className="text-base font-medium text-slate-500">/month</span>
-          </p>
-          <ul className="mt-4 space-y-2 text-sm text-slate-600">
-            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />View employer contact emails directly on every job</li>
-            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />Priority profile visibility to recruiters</li>
-            <li className="flex items-start gap-2"><Icon name="check" className="mt-0.5 h-4 w-4 text-brand-green" />Unlimited job alerts</li>
-          </ul>
-          <RazorpayButton
-            plan="JOBSEEKER_GOLD"
-            label={gold ? "Renew Gold Membership" : "Upgrade for ₹299/month"}
-            className="btn-gold mt-6 w-full py-2.5"
-            userName={user.name ?? ""}
-            userEmail={user.email ?? ""}
+        <div className="mt-8">
+          <PricingPlans
+            only="jobseeker"
+            checkout={{ userName: user.name ?? "", userEmail: user.email ?? "", currentPlanId: gold ? lastGold?.planId ?? null : null }}
           />
         </div>
 
-        <p className="mt-4 text-xs text-slate-400">
-          Payments are processed securely via Razorpay. This demo uses Razorpay test mode — no real
-          charges occur unless live API keys are configured.
+        <p className="mt-6 text-xs text-slate-500">
+          Payments are processed securely by Razorpay. While test keys are configured, no real money is charged.
         </p>
-      </div>
+      </AppPage>
     </div>
   );
 }

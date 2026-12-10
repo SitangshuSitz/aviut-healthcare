@@ -2,12 +2,14 @@ import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { AppPage, DashboardHero, EmptyState, JobStatusBadge, StatCard } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
+import { postingQuota } from "@/lib/billing";
 import { employmentTypeLabel, formatDateTime } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 export default async function EmployerDashboard() {
   const { profile } = await requireEmployer();
   const active = isSubscriptionActive(profile);
+  const quota = active ? await postingQuota(profile) : null;
   const weekAgo = new Date(Date.now() - 7 * 86_400_000);
 
   const [jobs, statusCounts, newThisWeek, newPerJob, upcomingInterviews] = await Promise.all([
@@ -113,11 +115,17 @@ export default async function EmployerDashboard() {
           <StatCard label="Offers out" value={count("OFFERED")} href="/employer/applicants?status=OFFERED" tone="gold" />
           <StatCard label="Hired" value={count("HIRED")} href="/employer/applicants?status=HIRED" tone="green" />
           <StatCard
-            label="Plan"
-            value={active ? `${daysLeft}d` : "None"}
-            hint={active ? "days left" : "Not subscribed"}
+            label={quota?.plan ? `${quota.plan.name} plan` : "Plan"}
+            value={active ? (quota?.limit != null ? `${quota.used}/${quota.limit}` : `${daysLeft}d`) : "None"}
+            hint={
+              active
+                ? quota?.limit != null
+                  ? `posts used this month · ${daysLeft}d left`
+                  : "days left · unlimited posts"
+                : "Choose a plan to post jobs"
+            }
             href="/employer/billing"
-            tone={active ? "navy" : "red"}
+            tone={active ? (quota?.remaining === 0 ? "red" : "navy") : "red"}
           />
         </div>
 

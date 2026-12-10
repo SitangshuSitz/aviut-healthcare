@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isSubscriptionActive } from "@/lib/access";
+import { postingQuota } from "@/lib/billing";
 import { jobSchema, openJobsWhere, readJobFilters } from "@/lib/jobs";
 
 export async function GET(req: Request) {
@@ -28,7 +29,18 @@ export async function POST(req: Request) {
 
   if (!isSubscriptionActive(profile)) {
     return NextResponse.json(
-      { error: "An active subscription is required to post jobs." },
+      { error: "Choose a plan to start posting jobs." },
+      { status: 402 }
+    );
+  }
+
+  // Starter / Growth / Pro: monthly post limit
+  const quota = await postingQuota(profile);
+  if (quota.limit !== null && quota.used >= quota.limit) {
+    return NextResponse.json(
+      {
+        error: `You've used all ${quota.limit} job posts on your ${quota.plan?.name} plan this month. Upgrade your plan to post more.`,
+      },
       { status: 402 }
     );
   }
