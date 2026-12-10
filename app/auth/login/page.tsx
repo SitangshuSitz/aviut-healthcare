@@ -90,18 +90,8 @@ function LoginForm() {
     setLoading(false);
 
     if (res?.error) {
-      if (res.error.startsWith("WRONG_ROLE:")) {
-        const actual = res.error.split(":")[1] as PortalRole;
-        setError(
-          actual === "EMPLOYER"
-            ? "This is a company account. Switch to the Company tab to log in."
-            : actual === "JOBSEEKER"
-              ? "This is a student / professional account. Switch to that tab to log in."
-              : "This account can't log in from here."
-        );
-      } else {
-        setError("Invalid email or password");
-      }
+      // One generic message for every failure: never reveal whether an account exists or its type
+      setError("Incorrect email or password. Check that you've picked the right tab (Student / Professional or Company).");
       return;
     }
 

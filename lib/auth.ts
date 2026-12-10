@@ -29,10 +29,9 @@ export const authOptions: NextAuthOptions = {
         const valid = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!valid) return null;
 
-        // Only checked after the password is verified, so it doesn't reveal which emails exist.
-        if (credentials.role && credentials.role !== user.role) {
-          throw new Error(`WRONG_ROLE:${user.role}`);
-        }
+        // Wrong tab (e.g. a company account on the Student tab) fails exactly like a wrong password,
+        // so the login form never reveals which accounts exist or what type they are.
+        if (credentials.role && credentials.role !== user.role) return null;
 
         return {
           id: user.id,
