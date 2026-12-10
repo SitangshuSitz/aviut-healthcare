@@ -7,6 +7,10 @@ import { postingQuota } from "@/lib/billing";
 import { jobSchema, openJobsWhere, readJobFilters } from "@/lib/jobs";
 
 export async function GET(req: Request) {
+  // Job listings are for members only
+  const session = await getServerSession(authOptions);
+  if (!session?.user) return NextResponse.json({ error: "Log in to see jobs" }, { status: 401 });
+
   const filters = readJobFilters(new URL(req.url).searchParams);
 
   const jobs = await prisma.job.findMany({

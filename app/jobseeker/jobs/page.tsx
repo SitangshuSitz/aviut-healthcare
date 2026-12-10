@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { Navbar } from "@/components/Navbar";
 import { JobListItem } from "@/components/JobListItem";
@@ -8,7 +9,7 @@ import { openJobsWhere, readJobFilters } from "@/lib/jobs";
 import { DEPARTMENTS, EMPLOYMENT_TYPES, SHIFTS } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
-// Public page: anyone can browse. Logged-in students also get Save buttons and "applied" badges.
+// Members only (middleware sends logged-out visitors to log in). Students also get Save buttons and "applied" badges.
 export default async function BrowseJobsPage({
   searchParams,
 }: {
@@ -16,6 +17,7 @@ export default async function BrowseJobsPage({
 }) {
   const filters = readJobFilters(searchParams);
   const session = await getServerSession(authOptions);
+  if (!session?.user) redirect("/auth/login?callbackUrl=/jobseeker/jobs");
 
   const jobs = await prisma.job.findMany({
     where: openJobsWhere(filters),

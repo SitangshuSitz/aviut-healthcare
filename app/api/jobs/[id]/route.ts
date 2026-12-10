@@ -11,6 +11,8 @@ const patchSchema = z.union([z.object({ status: z.enum(["DRAFT", "OPEN", "CLOSED
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions);
+  // Job details are for members only
+  if (!session?.user) return NextResponse.json({ error: "Log in to see this job" }, { status: 401 });
 
   const job = await prisma.job.findUnique({
     where: { id: params.id },

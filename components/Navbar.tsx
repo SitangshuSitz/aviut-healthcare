@@ -111,11 +111,6 @@ function NavbarView({ role, name, loading }: { role?: string; name?: string; loa
               ))
             : (
               <>
-                {!isStaticSite && (
-                  <Link href="/jobseeker/jobs" className="link-underline px-2 hover:text-brand-blue">
-                    Browse Jobs
-                  </Link>
-                )}
                 {PUBLIC_LINKS.map((l) => (
                   <Link key={l.href} href={l.href} className="link-underline px-2 hover:text-brand-blue">
                     {l.label}
