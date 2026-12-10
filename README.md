@@ -52,5 +52,5 @@ These are created only by `npm run db:seed`. Don't run the seed against your pro
 
 - Pricing and currency (INR) live in `.env` (`EMPLOYER_PLAN_AMOUNT_PAISE`, `GOLD_PLAN_AMOUNT_PAISE`) and `lib/razorpay.ts`.
 - Subscriptions are simple 30-day terms activated on successful payment (`app/api/razorpay/verify`), with a webhook fallback at `app/api/razorpay/webhook` for production reliability.
-- The logo in `components/Logo.tsx` is an original SVG recreation inspired by the provided reference image (heart + cross mark, "AVIUT Healthcare" wordmark) — swap it for real brand assets whenever you have them.
+- Logo: `public/brand/` holds the official Aviut logo (full, white-lettering for dark backgrounds, and icon only); `app/icon.png` is the browser-tab icon. `components/Logo.tsx` renders them.
 - Switch `DATABASE_URL` in `.env` to a Postgres connection string and update `provider` in `prisma/schema.prisma` if you outgrow SQLite.

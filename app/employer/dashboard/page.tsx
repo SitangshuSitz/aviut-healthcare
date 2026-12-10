@@ -159,7 +159,7 @@ export default async function EmployerDashboard() {
         )}
 
         <section className="mt-8">
-          <h2 className="mb-3 text-lg font-semibold text-brand-navy">Your jobs</h2>
+          <h2 className="mb-3 text-lg font-semibold text-brand-navy">Your listed jobs</h2>
           {jobs.length === 0 ? (
             <EmptyState
               title="No jobs posted yet"

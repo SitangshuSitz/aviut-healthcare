@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
-import { LogoMark } from "@/components/Logo";
+import { Logo } from "@/components/Logo";
 import { Caduceus, RodOfAsclepius } from "@/components/MedicalEmblem";
 import { EcgLine } from "@/components/EcgLine";
 import { Typewriter } from "@/components/Typewriter";
@@ -46,9 +46,9 @@ export default function HomePage() {
               {/* Styled after an Indian hospital prescription pad */}
               <div className="border border-white/20 bg-[#f7f5f0] p-5 text-brand-navy shadow-2xl transition duration-500 hover:rotate-0 md:-rotate-2 md:p-7">
                 <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <LogoMark size={42} />
-                    <div><p className="font-extrabold uppercase tracking-wide">Aviut Healthcare</p><p className="text-xs text-slate-500">How Aviut works &middot; Three steps from opening to hire</p></div>
+                  <div>
+                    <Logo size={32} />
+                    <p className="mt-1 text-xs text-slate-500">How Aviut works &middot; Three steps from opening to hire</p>
                   </div>
                   <RodOfAsclepius className="h-12 shrink-0 text-brand-red" />
                 </div>
