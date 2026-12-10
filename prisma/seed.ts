@@ -89,7 +89,8 @@ async function main() {
       "A 250-bed NABH-accredited multispecialty hospital with ICU, cardiology, orthopaedics and a dedicated rehabilitation unit. We run a structured internship programme for nursing and physiotherapy students.",
     planId: "PRO", // 70 job posts / month
     subscriptionStatus: "ACTIVE",
-    subscriptionExpiresAt: new Date(Date.now() + 30 * DAY),
+    // 18 days into the current billing month, so the demo shows recent posts counted against the limit
+    subscriptionExpiresAt: new Date(Date.now() + 12 * DAY),
   });
 
   // Company without a plan, to see the "Subscribe to start hiring" view

@@ -3,7 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { PricingPlans } from "@/components/PricingPlans";
 import { AppPage, PageHeader } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
-import { postingQuota } from "@/lib/billing";
+import { billingMonthLabel, postingQuota } from "@/lib/billing";
 import { formatDate } from "@/lib/labels";
 import { employerPlan, formatPrice } from "@/lib/plans";
 
@@ -36,10 +36,16 @@ export default async function EmployerBillingPage() {
             </p>
           </div>
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Job posts this month</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Job posts this billing month</p>
             {active && quota ? (
               quota.limit === null ? (
-                <p className="mt-1 text-xl font-semibold text-brand-navy">Unlimited</p>
+                <>
+                  <p className="mt-1 text-xl font-semibold text-brand-navy">{quota.used} posted</p>
+                  <p className="mt-1 text-xs text-slate-500">Unlimited on your plan</p>
+                  {billingMonthLabel(quota) && (
+                    <p className="text-xs text-slate-500">Billing month: {billingMonthLabel(quota)}</p>
+                  )}
+                </>
               ) : (
                 <>
                   <p className="mt-1 text-xl font-semibold text-brand-navy">
@@ -51,8 +57,15 @@ export default async function EmployerBillingPage() {
                       style={{ width: `${Math.min(100, (quota.used / quota.limit) * 100)}%` }}
                     />
                   </div>
-                  {quota.resetsAt && (
-                    <p className="mt-1 text-xs text-slate-500">Resets on {formatDate(quota.resetsAt)}</p>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {quota.remaining === 0
+                      ? `Limit reached. The count starts again on ${formatDate(quota.periodEnd!)}`
+                      : `${quota.remaining} post${quota.remaining === 1 ? "" : "s"} left`}
+                  </p>
+                  {billingMonthLabel(quota) && (
+                    <p className="text-xs text-slate-500">
+                      Billing month: <span className="font-medium text-slate-700">{billingMonthLabel(quota)}</span>
+                    </p>
                   )}
                 </>
               )
@@ -75,7 +88,9 @@ export default async function EmployerBillingPage() {
 
         <h2 className="app-title mt-10 text-xl">{active ? "Change or renew your plan" : "Choose a plan"}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Renewing the same plan adds time on top of what&apos;s left. Switching to a different plan starts it today.
+          Job-post limits count per <strong>billing month</strong>: a 30-day period based on your plan dates (not the
+          calendar month). Renewing the same plan adds time on top of what&apos;s left. Switching to a different plan
+          starts it today, with a fresh billing month.
         </p>
         <div className="mt-5">
           <PricingPlans

@@ -4,7 +4,7 @@ import { Navbar } from "@/components/Navbar";
 import { JobForm } from "@/components/JobForm";
 import { AppPage, PageHeader } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
-import { postingQuota } from "@/lib/billing";
+import { billingMonthLabel, postingQuota } from "@/lib/billing";
 import { formatDate } from "@/lib/labels";
 
 export default async function NewJobPage() {
@@ -24,16 +24,16 @@ export default async function NewJobPage() {
           subtitle={
             quota.limit === null
               ? `Posting as ${profile.companyName}`
-              : `Posting as ${profile.companyName} · ${quota.used} of ${quota.limit} posts used this month on ${quota.plan?.name}`
+              : `Posting as ${profile.companyName} · ${quota.used} of ${quota.limit} posts used this billing month (${billingMonthLabel(quota)}) on ${quota.plan?.name}`
           }
         />
         <div className="mt-6">
           {limitReached ? (
             <div className="panel border-red-200 bg-red-50/40">
-              <p className="font-semibold text-brand-navy">You&apos;ve used all {quota.limit} job posts this month</p>
+              <p className="font-semibold text-brand-navy">You&apos;ve used all {quota.limit} job posts for this billing month</p>
               <p className="mt-1 text-sm text-slate-600">
-                Your {quota.plan?.name} plan allows {quota.limit} posts per month
-                {quota.resetsAt ? `. More become available on ${formatDate(quota.resetsAt)}` : ""}. Upgrade to post more now.
+                Your {quota.plan?.name} plan allows {quota.limit} posts per billing month ({billingMonthLabel(quota)}).
+                {quota.periodEnd ? ` The count starts again on ${formatDate(quota.periodEnd)}.` : ""} Upgrade to post more now.
               </p>
               <Link href="/employer/billing" className="btn-primary mt-4">
                 See plans

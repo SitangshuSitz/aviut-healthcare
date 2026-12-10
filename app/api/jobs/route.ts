@@ -43,7 +43,7 @@ export async function POST(req: Request) {
   if (quota.limit !== null && quota.used >= quota.limit) {
     return NextResponse.json(
       {
-        error: `You've used all ${quota.limit} job posts on your ${quota.plan?.name} plan this month. Upgrade your plan to post more.`,
+        error: `You've used all ${quota.limit} job posts on your ${quota.plan?.name} plan this billing month. Upgrade your plan to post more.`,
       },
       { status: 402 }
     );

@@ -49,20 +49,38 @@ export async function activatePayment(payment: Payment, razorpayPaymentId?: stri
 }
 
 /**
- * Job posts used in the current 30-day window of the employer's plan.
+ * Job posts in the current BILLING MONTH, against the plan's monthly limit ("16 job posts / month").
+ * A billing month is a 30-day period counted back from the plan's end date: e.g. a plan active
+ * until 10 Jan has the billing month 11 Dec – 10 Jan. The count starts again at the next billing month.
+ * Renewing or switching plans starts a new billing month.
  * limit = null means unlimited (Quarterly / Yearly, or an older plan without a plan id).
  */
 export async function postingQuota(profile: { id: string; planId: string | null; subscriptionExpiresAt: Date | null }) {
   const plan = employerPlan(profile.planId);
   const limit = plan?.postLimit ?? null;
-  if (!limit || !profile.subscriptionExpiresAt) return { plan, limit: null, used: 0, remaining: null, resetsAt: null };
+  if (!profile.subscriptionExpiresAt) {
+    return { plan, limit, used: 0, remaining: limit, periodStart: null, periodEnd: null };
+  }
 
-  // Monthly windows counted back from the plan's end date
-  const end = profile.subscriptionExpiresAt.getTime();
-  let windowEnd = end;
-  while (windowEnd - 30 * DAY > Date.now()) windowEnd -= 30 * DAY;
-  const windowStart = new Date(windowEnd - 30 * DAY);
+  // The 30-day billing month that contains today, counted back from the plan's end date
+  let periodEnd = profile.subscriptionExpiresAt.getTime();
+  while (periodEnd - 30 * DAY > Date.now()) periodEnd -= 30 * DAY;
+  const periodStart = new Date(periodEnd - 30 * DAY);
 
-  const used = await prisma.job.count({ where: { employerId: profile.id, createdAt: { gte: windowStart } } });
-  return { plan, limit, used, remaining: Math.max(0, limit - used), resetsAt: new Date(windowEnd) };
+  const used = await prisma.job.count({ where: { employerId: profile.id, createdAt: { gte: periodStart } } });
+  return {
+    plan,
+    limit,
+    used,
+    remaining: limit === null ? null : Math.max(0, limit - used),
+    periodStart,
+    periodEnd: new Date(periodEnd),
+  };
+}
+
+/** "11 Dec 2026 – 10 Jan 2027": the billing month as people read it (end shown as the last day). */
+export function billingMonthLabel(q: { periodStart: Date | null; periodEnd: Date | null }) {
+  if (!q.periodStart || !q.periodEnd) return null;
+  const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  return `${fmt(q.periodStart)} – ${fmt(new Date(q.periodEnd.getTime() - 1))}`;
 }

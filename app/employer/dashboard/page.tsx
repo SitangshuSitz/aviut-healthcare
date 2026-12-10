@@ -120,7 +120,7 @@ export default async function EmployerDashboard() {
             hint={
               active
                 ? quota?.limit != null
-                  ? `posts used this month · ${daysLeft}d left`
+                  ? `posts this billing month · ${daysLeft}d left`
                   : "days left · unlimited posts"
                 : "Choose a plan to post jobs"
             }
