@@ -1,4 +1,4 @@
-# Aviut Healthcare
+# Aviut
 
 A healthcare professional hiring platform (Zoho-style) built with Next.js, Prisma (SQLite), NextAuth, and Razorpay subscription billing.
 

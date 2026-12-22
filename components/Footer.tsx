@@ -48,7 +48,7 @@ export function Footer() {
           </div>
         </div>
         <div className="mt-10 border-t border-slate-100 pt-6 text-xs text-slate-400">
-          © {new Date().getFullYear()} Aviut Healthcare. All rights reserved.
+          © {new Date().getFullYear()} Aviut. All rights reserved.
         </div>
       </div>
     </footer>

@@ -8,9 +8,9 @@ import { Providers } from "@/components/Providers";
 const inter = Inter({ subsets: ["latin"], display: "swap", variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "Aviut Healthcare — Healthcare Hiring Platform",
+  title: "Aviut — Healthcare Hiring Platform",
   description:
-    "Aviut Healthcare connects hospitals and clinics with verified healthcare professionals. Post jobs, hire faster, and find your next healthcare role.",
+    "Aviut connects hospitals and clinics with verified healthcare professionals. Post jobs, hire faster, and find your next healthcare role.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
