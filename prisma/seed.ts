@@ -33,8 +33,8 @@ async function upsertEmployer(
 ) {
   const user = await prisma.user.upsert({
     where: { email },
-    update: { passwordHash, employerProfile: { update: profile } },
-    create: { email, name, role: "EMPLOYER", passwordHash, employerProfile: { create: profile } },
+    update: { passwordHash, emailVerifiedAt: new Date(), employerProfile: { update: profile } },
+    create: { email, name, role: "EMPLOYER", passwordHash, emailVerifiedAt: new Date(), employerProfile: { create: profile } },
     include: { employerProfile: true },
   });
   return user.employerProfile!;
@@ -62,8 +62,8 @@ async function upsertSeeker(
 ) {
   const user = await prisma.user.upsert({
     where: { email },
-    update: { passwordHash, jobSeekerProfile: { update: profile } },
-    create: { email, name, role: "JOBSEEKER", passwordHash, jobSeekerProfile: { create: profile } },
+    update: { passwordHash, emailVerifiedAt: new Date(), jobSeekerProfile: { update: profile } },
+    create: { email, name, role: "JOBSEEKER", passwordHash, emailVerifiedAt: new Date(), jobSeekerProfile: { create: profile } },
     include: { jobSeekerProfile: true },
   });
   return user.jobSeekerProfile!;

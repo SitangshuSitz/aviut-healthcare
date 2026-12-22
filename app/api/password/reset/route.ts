@@ -21,14 +21,15 @@ export async function POST(req: Request) {
 
   const user = await prisma.user.findUnique({
     where: { id: resetTokenUserId(token) },
-    select: { id: true, passwordHash: true, role: true },
+    select: { id: true, passwordHash: true, role: true, emailVerifiedAt: true },
   });
   if (!user || !isValidResetToken(token, user)) return badLink();
 
   // Matching on the old hash means that if a link is used twice at once, only one change goes through
   const changed = await prisma.user.updateMany({
     where: { id: user.id, passwordHash: user.passwordHash },
-    data: { passwordHash: await bcrypt.hash(password, 10) },
+    // The link came by email, so using it also proves the address is theirs
+    data: { passwordHash: await bcrypt.hash(password, 10), emailVerifiedAt: user.emailVerifiedAt ?? new Date() },
   });
   if (changed.count === 0) return badLink();
   return NextResponse.json({ ok: true, role: user.role });

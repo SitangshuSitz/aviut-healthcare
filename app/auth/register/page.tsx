@@ -6,6 +6,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { PasswordChecklist } from "@/components/PasswordChecklist";
+import { VerifyEmailForm } from "@/components/VerifyEmailForm";
 import { ConfirmPasswordField, PasswordInput, SuggestInput, YearSelect } from "@/components/inputs";
 import { MAX } from "@/lib/limits";
 import { SPECIALTIES } from "@/lib/suggestions";
@@ -36,6 +37,18 @@ function RegisterForm() {
   const [error, setError] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const [loading, setLoading] = useState(false);
+  // After signing up: waiting for the emailed code
+  const [codeStep, setCodeStep] = useState<{ emailSent: boolean } | null>(null);
+
+  async function logIn() {
+    const signInRes = await signIn("credentials", { redirect: false, email, password });
+    if (signInRes?.error) {
+      router.push(`/auth/login${role === "EMPLOYER" ? "?role=employer" : ""}`);
+      return;
+    }
+    router.push(role === "EMPLOYER" ? "/employer/dashboard" : "/jobseeker/dashboard");
+    router.refresh();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,18 +85,34 @@ function RegisterForm() {
         setLoading(false);
         return;
       }
-      const signInRes = await signIn("credentials", { redirect: false, email, password });
-      if (signInRes?.error) {
-        setError("Account created. Please log in.");
-        router.push("/auth/login");
+      if (data.needsCode) {
+        setCodeStep({ emailSent: data.emailSent });
+        setLoading(false);
         return;
       }
-      router.push(role === "EMPLOYER" ? "/employer/dashboard" : "/jobseeker/dashboard");
-      router.refresh();
+      await logIn();
     } catch {
       setError("Something went wrong. Please try again.");
       setLoading(false);
     }
+  }
+
+  if (codeStep) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-4 py-12">
+        <div className="card w-full max-w-md">
+          <div className="mb-6 flex justify-center">
+            <Logo size={38} />
+          </div>
+          <VerifyEmailForm
+            email={email}
+            initialError={codeStep.emailSent ? null : "We couldn't send the email. Please click \"Send a new code\"."}
+            onVerified={logIn}
+            onBack={() => setCodeStep(null)}
+          />
+        </div>
+      </div>
+    );
   }
 
   return (

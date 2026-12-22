@@ -19,6 +19,13 @@ model User {
   role         String // EMPLOYER | JOBSEEKER | ADMIN
   createdAt    DateTime @default(now())
 
+  // Set once the user enters the code we emailed them. They can't log in before that.
+  emailVerifiedAt     DateTime?
+  verifyCodeHash      String?
+  verifyCodeExpiresAt DateTime?
+  verifyCodeSentAt    DateTime?
+  verifyAttempts      Int       @default(0)
+
   employerProfile  EmployerProfile?
   jobSeekerProfile JobSeekerProfile?
   payments         Payment[]

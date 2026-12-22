@@ -6,6 +6,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icon";
+import { VerifyEmailForm } from "@/components/VerifyEmailForm";
 import { PasswordInput } from "@/components/inputs";
 import { MAX } from "@/lib/limits";
 
@@ -76,6 +77,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
 
   const portal = PORTALS[role];
 
@@ -86,10 +88,28 @@ function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await logIn();
+  }
+
+  async function logIn() {
     setError(null);
     setLoading(true);
     const res = await signIn("credentials", { redirect: false, email, password, role });
     setLoading(false);
+
+    // Right password, but the email was never confirmed: send a code and ask for it here.
+    // The text is EMAIL_NOT_VERIFIED in lib/auth.ts, which can't be imported into browser code.
+    if (res?.error === "EMAIL_NOT_VERIFIED") {
+      // If a code went out in the last minute, that one still works
+      await fetch("/api/verify-email/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      }).catch(() => {});
+      setNeedsCode(true);
+      return;
+    }
+    setNeedsCode(false);
 
     // Anything else means the login check itself failed, e.g. the database didn't respond
     if (res?.error && res.error !== "CredentialsSignin") {
@@ -110,6 +130,19 @@ function LoginForm() {
         : null;
     router.push(safeCallback ?? portal.dashboard);
     router.refresh();
+  }
+
+  if (needsCode) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-4 py-12">
+        <div className="card w-full max-w-md">
+          <div className="mb-6 flex justify-center">
+            <Logo size={38} />
+          </div>
+          <VerifyEmailForm email={email} onVerified={logIn} onBack={() => setNeedsCode(false)} />
+        </div>
+      </div>
+    );
   }
 
   return (
