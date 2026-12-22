@@ -6,7 +6,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { PasswordChecklist } from "@/components/PasswordChecklist";
-import { SuggestInput, YearSelect } from "@/components/inputs";
+import { PasswordInput, SuggestInput, YearSelect } from "@/components/inputs";
 import { MAX } from "@/lib/limits";
 import { SPECIALTIES } from "@/lib/suggestions";
 import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
@@ -174,9 +174,8 @@ function RegisterForm() {
           </div>
           <div>
             <label className="label" htmlFor="password">Password</label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               aria-describedby="password-rules"
               className="input"

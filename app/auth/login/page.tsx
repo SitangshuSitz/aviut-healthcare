@@ -6,6 +6,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icon";
+import { PasswordInput } from "@/components/inputs";
 import { MAX } from "@/lib/limits";
 
 type PortalRole = "JOBSEEKER" | "EMPLOYER";
@@ -90,6 +91,11 @@ function LoginForm() {
     const res = await signIn("credentials", { redirect: false, email, password, role });
     setLoading(false);
 
+    // Anything else means the login check itself failed, e.g. the database didn't respond
+    if (res?.error && res.error !== "CredentialsSignin") {
+      setError("Login isn't working right now. Please try again in a moment.");
+      return;
+    }
     if (res?.error) {
       // One generic message for every failure: never reveal whether an account exists or its type
       setError("Incorrect email or password. Check that you've picked the right tab (Student / Professional or Company).");
@@ -161,9 +167,14 @@ function LoginForm() {
               />
             </div>
             <div>
-              <label className="label">Password</label>
-              <input
-                type="password"
+              <div className="flex items-baseline justify-between">
+                <label className="label" htmlFor="password">Password</label>
+                <Link href="/auth/forgot-password" className="text-sm font-medium text-brand-blue">
+                  Forgot password?
+                </Link>
+              </div>
+              <PasswordInput
+                id="password"
                 autoComplete="current-password"
                 className="input"
                 value={password}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type ChangeEvent, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
+import { useId, useState, type ChangeEvent, type InputHTMLAttributes, type SelectHTMLAttributes } from "react";
 import { splitSkills } from "@/lib/labels";
 import { MAX, RANGE } from "@/lib/limits";
 
@@ -21,6 +21,24 @@ export function NumberInput({ min, max, onChange, ...props }: InputProps & { min
     onChange?.(e);
   }
   return <input {...props} ref={checkRange} type="text" inputMode="numeric" autoComplete="off" onChange={handleChange} />;
+}
+
+/** Password box with a Show / Hide button. */
+export function PasswordInput({ className = "", ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input {...props} type={visible ? "text" : "password"} className={`${className} pr-16`} />
+      <button
+        type="button"
+        onClick={() => setVisible(!visible)}
+        aria-label={visible ? "Hide password" : "Show password"}
+        className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-brand-blue"
+      >
+        {visible ? "Hide" : "Show"}
+      </button>
+    </div>
+  );
 }
 
 /** Phone numbers: digits, spaces and + - ( ) only. */
