@@ -2,51 +2,62 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
+import { MAX, PHONE_ERROR, PHONE_PATTERN, RANGE, tooLong } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 
 // Empty strings from the form are stored as null.
-const text = (max: number) =>
+const text = (field: string, max: number) =>
   z
     .string()
     .trim()
-    .max(max)
+    .max(max, tooLong(field, max))
     .transform((v) => v || null)
     .nullable()
     .optional();
 
+const phone = z
+  .string()
+  .trim()
+  .max(MAX.phone, tooLong("Phone number", MAX.phone))
+  .regex(PHONE_PATTERN, PHONE_ERROR)
+  .transform((v) => v || null)
+  .nullable()
+  .optional();
+
 const url = z
   .string()
   .trim()
+  .max(MAX.url, tooLong("Link", MAX.url))
   .transform((v) => v || null)
   .refine((v) => v === null || /^https?:\/\//i.test(v), { message: "Links must start with http:// or https://" })
   .nullable()
   .optional();
 
-const name = z.string().trim().min(2, "Name is too short").max(100);
+const name = z.string().trim().min(2, "Name is too short").max(MAX.personName, tooLong("Name", MAX.personName));
 
 const seekerSchema = z.object({
   name,
-  headline: text(120),
-  specialty: text(100),
-  yearsExperience: z.number().int().min(0).max(60).nullable().optional(),
-  phone: text(20),
-  college: text(200),
-  graduationYear: z.number().int().min(1950).max(2100).nullable().optional(),
-  location: text(100),
-  skills: text(500),
-  about: text(2000),
+  headline: text("Headline", MAX.headline),
+  specialty: text("Specialty", MAX.specialty),
+  yearsExperience: z.number().int().min(RANGE.yearsExperience.min).max(RANGE.yearsExperience.max).nullable().optional(),
+  phone,
+  college: text("College", MAX.college),
+  graduationYear: z.number().int().min(RANGE.year.min).max(RANGE.year.max).nullable().optional(),
+  location: text("Location", MAX.location),
+  skills: text("Skills", MAX.skills),
+  about: text("About", MAX.about),
   resumeUrl: url,
   visibleToEmployers: z.boolean().optional(),
 });
 
 const employerSchema = z.object({
   name,
-  companyName: z.string().trim().min(2, "Company name is required").max(150),
+  companyName: z.string().trim().min(2, "Company name is required").max(MAX.companyName, tooLong("Company name", MAX.companyName)),
   companyWebsite: url,
-  contactPhone: text(20),
-  city: text(100),
-  bedCount: z.number().int().min(0).max(100000).nullable().optional(),
-  about: text(2000),
+  contactPhone: phone,
+  city: text("City", MAX.location),
+  bedCount: z.number().int().min(RANGE.bedCount.min).max(RANGE.bedCount.max).nullable().optional(),
+  about: text("About", MAX.about),
 });
 
 export async function PATCH(req: Request) {

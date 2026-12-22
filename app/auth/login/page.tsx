@@ -6,6 +6,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { Icon } from "@/components/Icon";
+import { MAX } from "@/lib/limits";
 
 type PortalRole = "JOBSEEKER" | "EMPLOYER";
 
@@ -152,6 +153,8 @@ function LoginForm() {
                 type="email"
                 className="input"
                 placeholder={portal.emailPlaceholder}
+                autoComplete="email"
+                maxLength={MAX.email}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -161,6 +164,7 @@ function LoginForm() {
               <label className="label">Password</label>
               <input
                 type="password"
+                autoComplete="current-password"
                 className="input"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

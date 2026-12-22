@@ -2,11 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { Navbar } from "@/components/Navbar";
+import { FilterForm, SuggestInput } from "@/components/inputs";
 import { JobListItem } from "@/components/JobListItem";
 import { AppPage, EmptyState, PageHeader } from "@/components/ui";
 import { authOptions } from "@/lib/auth";
 import { openJobsWhere, readJobFilters } from "@/lib/jobs";
 import { DEPARTMENTS, EMPLOYMENT_TYPES, SHIFTS } from "@/lib/labels";
+import { MAX } from "@/lib/limits";
+import { CITIES, SPECIALTIES } from "@/lib/suggestions";
 import { prisma } from "@/lib/prisma";
 
 // Members only (middleware sends logged-out visitors to log in). Students also get Save buttons and "applied" badges.
@@ -50,14 +53,16 @@ export default async function BrowseJobsPage({
         <PageHeader title="Find healthcare jobs" subtitle={`${jobs.length} open job${jobs.length === 1 ? "" : "s"}`} />
 
         {/* Plain GET form: filters live in the URL so results can be bookmarked or shared */}
-        <form method="get" className="panel mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <input
+        <FilterForm className="panel mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SuggestInput
+            options={SPECIALTIES}
             name="q"
             className="input lg:col-span-2"
             placeholder="Job title, specialty or company"
+            maxLength={MAX.search}
             defaultValue={filters.q}
           />
-          <input name="location" className="input" placeholder="City" defaultValue={filters.location} />
+          <SuggestInput options={CITIES} name="location" className="input" placeholder="City" maxLength={MAX.search} defaultValue={filters.location} />
           <select name="type" className="input" defaultValue={filters.type ?? ""}>
             <option value="">Any job type</option>
             {EMPLOYMENT_TYPES.map((t) => (
@@ -102,7 +107,7 @@ export default async function BrowseJobsPage({
               Search
             </button>
           </div>
-        </form>
+        </FilterForm>
 
         <div className="mt-5 space-y-3">
           {jobs.length === 0 ? (

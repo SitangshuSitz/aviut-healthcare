@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { MAX, tooLong } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { formatDateTime, interviewModeLabel } from "@/lib/labels";
 import { addEvent, employerApplication, setStatus } from "@/lib/pipeline";
 
 const schema = z.object({
   mode: z.enum(["IN_PERSON", "PHONE", "VIDEO"]),
-  location: z.string().trim().max(500).optional(),
-  notes: z.string().trim().max(1000).optional(),
+  location: z.string().trim().max(MAX.interviewLocation, tooLong("Location", MAX.interviewLocation)).optional(),
+  notes: z.string().trim().max(MAX.interviewNotes, tooLong("Note", MAX.interviewNotes)).optional(),
   durationMins: z.number().int().min(10).max(240).default(30),
   slots: z
     .array(z.string().datetime({ offset: true }))

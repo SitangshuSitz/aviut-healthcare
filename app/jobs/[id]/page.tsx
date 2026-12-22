@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
 import { SaveJobButton } from "@/components/SaveJobButton";
+import { CharCount } from "@/components/inputs";
+import { MAX } from "@/lib/limits";
 import { employmentTypeLabel, formatSalary, shiftLabel, splitSkills, statusInfo } from "@/lib/labels";
 
 type JobDetail = {
@@ -183,11 +185,12 @@ export default function JobDetailPage() {
                       <label className="label">Cover note (optional)</label>
                       <textarea
                         className="input min-h-[90px]"
-                        maxLength={2000}
+                        maxLength={MAX.message}
                         placeholder="Why are you a good fit? Mention availability, certifications, notice period..."
                         value={coverNote}
                         onChange={(e) => setCoverNote(e.target.value)}
                       />
+                      <CharCount value={coverNote} max={MAX.message} />
                     </div>
                   ) : (
                     <button onClick={() => setShowCoverNote(true)} className="text-sm font-medium text-brand-blue">

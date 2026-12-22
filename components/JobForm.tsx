@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CREDENTIAL_SUGGESTIONS, DEPARTMENTS, EMPLOYMENT_TYPES, SHIFTS } from "@/lib/labels";
+import { CharCount, ChipPicker, ExperienceSelect, NumberInput, SuggestInput } from "@/components/inputs";
+import { DEPARTMENTS, EMPLOYMENT_TYPES, SHIFTS } from "@/lib/labels";
+import { MAX, RANGE } from "@/lib/limits";
+import { CITIES_WITH_STATE, JOB_CERTIFICATIONS, QUALIFICATIONS, SPECIALTIES, descriptionTemplate } from "@/lib/suggestions";
 
 export type JobFormValues = {
   title: string;
@@ -37,9 +40,18 @@ const EMPTY: JobFormValues = {
 };
 
 /** Used for both "Post a Job" (no jobId) and "Edit job" (with jobId). */
-export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormValues }) {
+export function JobForm({
+  jobId,
+  initial,
+  defaultLocation = "",
+}: {
+  jobId?: string;
+  initial?: JobFormValues;
+  /** Pre-fills the location of a new post, e.g. with the company's city. */
+  defaultLocation?: string;
+}) {
   const router = useRouter();
-  const start = initial ?? EMPTY;
+  const start = initial ?? { ...EMPTY, location: defaultLocation };
   const [v, setV] = useState({
     ...start,
     salaryMin: start.salaryMin?.toString() ?? "",
@@ -84,14 +96,16 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
     <form onSubmit={handleSubmit} className="panel space-y-4">
       <div>
         <label className="label">Job title</label>
-        <input className="input" placeholder="e.g. Staff Nurse – ICU" value={v.title} onChange={set("title")} required />
+        <SuggestInput options={SPECIALTIES} className="input" placeholder="e.g. Staff Nurse – ICU" maxLength={MAX.jobTitle} value={v.title} onChange={set("title")} required />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Specialty</label>
-          <input
+          <SuggestInput
+            options={SPECIALTIES}
             className="input"
             placeholder="e.g. Registered Nurse"
+            maxLength={MAX.specialty}
             value={v.specialty}
             onChange={set("specialty")}
             required
@@ -99,7 +113,7 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
         </div>
         <div>
           <label className="label">Location</label>
-          <input className="input" placeholder="City, State" value={v.location} onChange={set("location")} required />
+          <SuggestInput options={CITIES_WITH_STATE} className="input" placeholder="City, State" maxLength={MAX.location} value={v.location} onChange={set("location")} required />
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -126,18 +140,14 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Department</label>
-          <input
+          <SuggestInput
+            options={DEPARTMENTS}
             className="input"
-            list="department-suggestions"
             placeholder="e.g. ICU / Critical Care"
+            maxLength={MAX.department}
             value={v.department}
             onChange={set("department")}
           />
-          <datalist id="department-suggestions">
-            {DEPARTMENTS.map((d) => (
-              <option key={d} value={d} />
-            ))}
-          </datalist>
         </div>
         <div>
           <label className="label">Shift</label>
@@ -154,37 +164,38 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <label className="label">Qualification required</label>
-          <input className="input" placeholder="e.g. B.Sc Nursing / GNM" value={v.qualification} onChange={set("qualification")} />
+          <SuggestInput options={QUALIFICATIONS} className="input" placeholder="e.g. B.Sc Nursing / GNM" maxLength={MAX.qualification} value={v.qualification} onChange={set("qualification")} />
         </div>
         <div>
-          <label className="label">Min. experience (years)</label>
-          <input type="number" min={0} max={40} className="input" placeholder="0" value={v.minExperience} onChange={set("minExperience")} />
+          <label className="label">Min. experience</label>
+          <ExperienceSelect max={RANGE.minExperience.max} zeroLabel="No experience needed" className="input" value={v.minExperience} onChange={set("minExperience")} />
         </div>
       </div>
       <div>
         <label className="label">Required licences / certifications</label>
         <input
           className="input"
-          list="cert-suggestions"
           placeholder="Comma-separated, e.g. Nursing Council registration, BLS, ACLS"
+          maxLength={MAX.certifications}
           value={v.requiredCertifications}
           onChange={set("requiredCertifications")}
         />
-        <datalist id="cert-suggestions">
-          {CREDENTIAL_SUGGESTIONS.map((c) => (
-            <option key={c} value={c} />
-          ))}
-        </datalist>
+        <ChipPicker
+          options={JOB_CERTIFICATIONS}
+          value={v.requiredCertifications}
+          max={MAX.certifications}
+          onChange={(requiredCertifications) => setV({ ...v, requiredCertifications })}
+        />
         <p className="mt-1 text-xs text-slate-500">Applicants are checked against this list on their application page.</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="label">Salary min (₹/month)</label>
-          <input type="number" min={0} className="input" value={v.salaryMin} onChange={set("salaryMin")} />
+          <NumberInput {...RANGE.salary} className="input" value={v.salaryMin} onChange={set("salaryMin")} />
         </div>
         <div>
           <label className="label">Salary max (₹/month)</label>
-          <input type="number" min={0} className="input" value={v.salaryMax} onChange={set("salaryMax")} />
+          <NumberInput {...RANGE.salary} className="input" value={v.salaryMax} onChange={set("salaryMax")} />
         </div>
       </div>
       <div>
@@ -192,10 +203,21 @@ export function JobForm({ jobId, initial }: { jobId?: string; initial?: JobFormV
         <textarea
           className="input min-h-[160px]"
           placeholder="Responsibilities, qualifications, shift timings, benefits..."
+          maxLength={MAX.jobDescription}
           value={v.description}
           onChange={set("description")}
           required
         />
+        {!v.description && (
+          <button
+            type="button"
+            onClick={() => setV({ ...v, description: descriptionTemplate(v) })}
+            className="mt-1 text-sm font-medium text-brand-blue"
+          >
+            + Start from a template
+          </button>
+        )}
+        <CharCount value={v.description} max={MAX.jobDescription} />
       </div>
       {error && <p className="text-sm text-brand-red">{error}</p>}
       <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">

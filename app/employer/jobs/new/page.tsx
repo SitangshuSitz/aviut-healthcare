@@ -40,7 +40,7 @@ export default async function NewJobPage() {
               </Link>
             </div>
           ) : (
-            <JobForm />
+            <JobForm defaultLocation={profile.city ?? ""} />
           )}
         </div>
       </AppPage>

@@ -1,10 +1,13 @@
 import Link from "next/link";
 import type { Prisma } from "@prisma/client";
 import { Navbar } from "@/components/Navbar";
+import { FilterForm, SuggestInput, YearSelect } from "@/components/inputs";
 import { AppPage, EmptyState, PageHeader, SubscriptionRequired } from "@/components/ui";
 import { requireEmployer, isSubscriptionActive } from "@/lib/access";
 import { splitSkills } from "@/lib/labels";
 import { CredentialChips } from "@/components/pipeline";
+import { MAX, RANGE } from "@/lib/limits";
+import { CITIES, SPECIALTIES } from "@/lib/suggestions";
 import { prisma } from "@/lib/prisma";
 
 // Only candidates who switched on "Let companies find my profile" appear here.
@@ -16,10 +19,13 @@ export default async function FindCandidatesPage({
   const { profile } = await requireEmployer();
   const active = isSubscriptionActive(profile);
 
-  const q = searchParams.q?.trim();
-  const location = searchParams.location?.trim();
-  const college = searchParams.college?.trim();
-  const year = Number(searchParams.year) || undefined;
+  const q = searchParams.q?.trim().slice(0, MAX.search);
+  const location = searchParams.location?.trim().slice(0, MAX.search);
+  const college = searchParams.college?.trim().slice(0, MAX.search);
+  // Ignore impossible years from hand-edited links: the database rejects numbers that are too big
+  const yearParam = Number(searchParams.year);
+  const year =
+    Number.isInteger(yearParam) && yearParam >= RANGE.year.min && yearParam <= RANGE.year.max ? yearParam : undefined;
   const freshers = searchParams.freshers === "1";
   const registered = searchParams.registered === "1";
   const hasFilters = !!(q || location || college || year || freshers || registered);
@@ -79,22 +85,22 @@ export default async function FindCandidatesPage({
           </div>
         ) : (
           <>
-            <form method="get" className="panel mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <input
+            <FilterForm className="panel mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+              <SuggestInput
+                options={SPECIALTIES}
                 name="q"
                 className="input lg:col-span-2"
                 placeholder="Specialty, skill or name"
+                maxLength={MAX.search}
                 defaultValue={q}
               />
-              <input name="location" className="input" placeholder="City" defaultValue={location} />
-              <input name="college" className="input" placeholder="College" defaultValue={college} />
-              <input
+              <SuggestInput options={CITIES} name="location" className="input" placeholder="City" maxLength={MAX.search} defaultValue={location} />
+              <input name="college" className="input" placeholder="College" maxLength={MAX.search} defaultValue={college} />
+              <YearSelect
                 name="year"
-                type="number"
-                min={1950}
-                max={2100}
                 className="input"
-                placeholder="Grad. year"
+                aria-label="Graduation year"
+                emptyLabel="Any grad. year"
                 defaultValue={year}
               />
               <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700 lg:col-span-2">
@@ -127,7 +133,7 @@ export default async function FindCandidatesPage({
                   Search
                 </button>
               </div>
-            </form>
+            </FilterForm>
 
             <p className="mt-4 text-sm text-slate-500">
               {candidates.length === 50 ? "Showing the first 50 matches. Narrow your search to see more." : `${candidates.length} candidate${candidates.length === 1 ? "" : "s"}`}

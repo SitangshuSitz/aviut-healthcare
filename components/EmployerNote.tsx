@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { CharCount } from "@/components/inputs";
+import { MAX } from "@/lib/limits";
 
 /** Private note an employer keeps on an applicant. Never shown to the candidate. */
 export function EmployerNote({ applicationId, initialNote }: { applicationId: string; initialNote: string | null }) {
@@ -35,9 +37,11 @@ export function EmployerNote({ applicationId, initialNote }: { applicationId: st
       <textarea
         className="input mt-1 min-h-[60px] text-sm"
         placeholder="e.g. Call on Monday, strong ICU experience"
+        maxLength={MAX.message}
         value={note}
         onChange={(e) => setNote(e.target.value)}
       />
+      <CharCount value={note} max={MAX.message} />
       <div className="mt-1 flex items-center gap-3">
         <button
           onClick={save}

@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { INTERVIEW_MODES, formatDateTime } from "@/lib/labels";
 import { Icon } from "@/components/Icon";
+import { CharCount, Chip, NumberInput } from "@/components/inputs";
+import { DATE_MAX, MAX, RANGE } from "@/lib/limits";
 
 function useAction() {
   const router = useRouter();
@@ -34,6 +36,36 @@ const ErrorText = ({ error }: { error: string | null }) =>
 
 // ---------- Company side ----------
 
+const pad = (n: number) => String(n).padStart(2, "0");
+/** Local date as yyyy-mm-dd, the format date inputs use. */
+const dateValue = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const daysFromNow = (days: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d;
+};
+
+/** 11 AM and 3 PM on the next two days that aren't Sundays. */
+function quickSlots() {
+  return [1, 2, 3]
+    .map(daysFromNow)
+    .filter((d) => d.getDay() !== 0)
+    .slice(0, 2)
+    .flatMap((d) => {
+      const day = d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+      return [
+        { label: `${day}, 11 AM`, value: `${dateValue(d)}T11:00` },
+        { label: `${day}, 3 PM`, value: `${dateValue(d)}T15:00` },
+      ];
+    });
+}
+
+const JOINING_CHOICES = [
+  { label: "In 1 week", days: 7 },
+  { label: "In 15 days", days: 15 },
+  { label: "In 30 days", days: 30 },
+];
+
 export function ScheduleInterviewForm({ applicationId, onDone }: { applicationId: string; onDone?: () => void }) {
   const { busy, error, run } = useAction();
   const [mode, setMode] = useState("IN_PERSON");
@@ -41,6 +73,13 @@ export function ScheduleInterviewForm({ applicationId, onDone }: { applicationId
   const [duration, setDuration] = useState("30");
   const [notes, setNotes] = useState("");
   const [slots, setSlots] = useState<string[]>([""]);
+  const [quick] = useState(quickSlots);
+
+  function toggleSlot(value: string) {
+    const filled = slots.filter(Boolean);
+    const next = filled.includes(value) ? filled.filter((s) => s !== value) : [...filled, value];
+    if (next.length <= 3) setSlots(next.length ? next : [""]);
+  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -73,16 +112,24 @@ export function ScheduleInterviewForm({ applicationId, onDone }: { applicationId
         </div>
         <div className="sm:col-span-2">
           <label className="label">{mode === "IN_PERSON" ? "Location" : mode === "PHONE" ? "Phone" : "Meeting link"}</label>
-          <input className="input" placeholder={placeholder} value={location} onChange={(e) => setLocation(e.target.value)} />
+          <input className="input" placeholder={placeholder} maxLength={MAX.interviewLocation} value={location} onChange={(e) => setLocation(e.target.value)} />
         </div>
       </div>
       <div>
         <label className="label">Time options (the candidate picks one)</label>
+        <div className="mb-2 flex flex-wrap gap-2">
+          {quick.map((q) => (
+            <Chip key={q.value} selected={slots.includes(q.value)} onClick={() => toggleSlot(q.value)}>
+              {q.label}
+            </Chip>
+          ))}
+        </div>
         <div className="space-y-2">
           {slots.map((s, i) => (
             <div key={i} className="flex gap-2">
               <input
                 type="datetime-local"
+                max={`${DATE_MAX}T23:59`}
                 className="input"
                 value={s}
                 required={i === 0}
@@ -115,7 +162,7 @@ export function ScheduleInterviewForm({ applicationId, onDone }: { applicationId
         </div>
         <div className="sm:col-span-2">
           <label className="label">Note for the candidate (optional)</label>
-          <input className="input" placeholder="e.g. Bring original certificates" value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <input className="input" placeholder="e.g. Bring original certificates" maxLength={MAX.interviewNotes} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
       </div>
       <ErrorText error={error} />
@@ -176,11 +223,21 @@ export function OfferForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label">Monthly salary (₹)</label>
-          <input type="number" min={1} className="input" value={salary} onChange={(e) => setSalary(e.target.value)} required />
+          <NumberInput min={1} max={RANGE.salary.max} className="input" value={salary} onChange={(e) => setSalary(e.target.value)} required />
         </div>
         <div>
           <label className="label">Joining date</label>
-          <input type="date" className="input" value={joining} onChange={(e) => setJoining(e.target.value)} required />
+          <input type="date" className="input" max={DATE_MAX} value={joining} onChange={(e) => setJoining(e.target.value)} required />
+          <div className="mt-2 flex flex-wrap gap-2">
+            {JOINING_CHOICES.map((c) => {
+              const value = dateValue(daysFromNow(c.days));
+              return (
+                <Chip key={c.days} selected={joining === value} onClick={() => setJoining(value)}>
+                  {c.label}
+                </Chip>
+              );
+            })}
+          </div>
         </div>
       </div>
       <div>
@@ -188,9 +245,11 @@ export function OfferForm({
         <textarea
           className="input min-h-[80px]"
           placeholder="Shift, benefits, documents to bring on day one..."
+          maxLength={MAX.message}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
         />
+        <CharCount value={message} max={MAX.message} />
       </div>
       <ErrorText error={error} />
       <button type="submit" disabled={busy} className="btn-accent">

@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
+import { MAX, tooLong } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { isSubscriptionActive } from "@/lib/access";
 
 const schema = z.object({
-  coverNote: z.string().max(2000).optional(),
+  coverNote: z.string().max(MAX.message, tooLong("Cover note", MAX.message)).optional(),
 });
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CharCount, ChipPicker, ExperienceSelect, NumberInput, PhoneInput, SuggestInput, YearSelect } from "@/components/inputs";
+import { MAX, RANGE } from "@/lib/limits";
+import { CITIES, SKILLS, SPECIALTIES } from "@/lib/suggestions";
 
 type SaveState = { status: "idle" | "saving" | "saved" | "error"; message?: string };
 
@@ -65,7 +68,7 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
     graduationYear: initial.graduationYear?.toString() ?? "",
   });
   const [state, setState] = useState<SaveState>({ status: "idle" });
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setV({ ...v, [k]: e.target.value });
 
   async function submit(e: React.FormEvent) {
@@ -86,11 +89,11 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label">Full name</label>
-            <input className="input" value={v.name} onChange={set("name")} required />
+            <input className="input" maxLength={MAX.personName} value={v.name} onChange={set("name")} required />
           </div>
           <div>
             <label className="label">Phone</label>
-            <input className="input" type="tel" placeholder="+91 98xxxxxx" value={v.phone ?? ""} onChange={set("phone")} />
+            <PhoneInput className="input" autoComplete="tel" placeholder="+91 98xxxxxx" value={v.phone ?? ""} onChange={set("phone")} />
           </div>
         </div>
         <div>
@@ -98,6 +101,7 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
           <input
             className="input"
             placeholder="e.g. Final-year B.Sc Nursing student looking for ICU internship"
+            maxLength={MAX.headline}
             value={v.headline ?? ""}
             onChange={set("headline")}
           />
@@ -105,23 +109,20 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label className="label">Specialty</label>
-            <input className="input" placeholder="e.g. Staff Nurse" value={v.specialty ?? ""} onChange={set("specialty")} />
+            <SuggestInput options={SPECIALTIES} className="input" placeholder="e.g. Staff Nurse" maxLength={MAX.specialty} value={v.specialty ?? ""} onChange={set("specialty")} />
           </div>
           <div>
             <label className="label">Experience (years)</label>
-            <input
+            <ExperienceSelect
               className="input"
-              type="number"
-              min={0}
-              max={60}
-              placeholder="0 for freshers"
+              zeroLabel="Fresher"
               value={v.yearsExperience}
               onChange={set("yearsExperience")}
             />
           </div>
           <div>
             <label className="label">Location</label>
-            <input className="input" placeholder="City" value={v.location ?? ""} onChange={set("location")} />
+            <SuggestInput options={CITIES} className="input" placeholder="City" maxLength={MAX.location} value={v.location ?? ""} onChange={set("location")} />
           </div>
         </div>
       </Section>
@@ -130,15 +131,12 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="sm:col-span-2">
             <label className="label">College / Institute</label>
-            <input className="input" value={v.college ?? ""} onChange={set("college")} />
+            <input className="input" maxLength={MAX.college} value={v.college ?? ""} onChange={set("college")} />
           </div>
           <div>
             <label className="label">Graduation year</label>
-            <input
+            <YearSelect
               className="input"
-              type="number"
-              min={1950}
-              max={2100}
               value={v.graduationYear}
               onChange={set("graduationYear")}
             />
@@ -152,18 +150,22 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
           <input
             className="input"
             placeholder="Separate with commas: BLS, ACLS, Patient care, EMR"
+            maxLength={MAX.skills}
             value={v.skills ?? ""}
             onChange={set("skills")}
           />
+          <ChipPicker options={SKILLS} value={v.skills} max={MAX.skills} onChange={(skills) => setV({ ...v, skills })} />
         </div>
         <div>
           <label className="label">About you</label>
           <textarea
             className="input min-h-[100px]"
             placeholder="A few lines about your training, interests and what you're looking for."
+            maxLength={MAX.about}
             value={v.about ?? ""}
             onChange={set("about")}
           />
+          <CharCount value={v.about} max={MAX.about} />
         </div>
         <div>
           <label className="label">Résumé link</label>
@@ -171,6 +173,7 @@ export function StudentProfileForm({ initial }: { initial: StudentProfileValues 
             className="input"
             type="url"
             placeholder="https://drive.google.com/... (make sure anyone with the link can view)"
+            maxLength={MAX.url}
             value={v.resumeUrl ?? ""}
             onChange={set("resumeUrl")}
           />
@@ -231,16 +234,16 @@ export function CompanyProfileForm({ initial }: { initial: CompanyProfileValues 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label">Company / Hospital name</label>
-            <input className="input" value={v.companyName} onChange={set("companyName")} required />
+            <input className="input" maxLength={MAX.companyName} value={v.companyName} onChange={set("companyName")} required />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">City</label>
-              <input className="input" value={v.city ?? ""} onChange={set("city")} />
+              <SuggestInput options={CITIES} className="input" maxLength={MAX.location} value={v.city ?? ""} onChange={set("city")} />
             </div>
             <div>
               <label className="label">Beds</label>
-              <input className="input" type="number" min={0} placeholder="e.g. 250" value={v.bedCount} onChange={set("bedCount")} />
+              <NumberInput className="input" {...RANGE.bedCount} placeholder="e.g. 250" value={v.bedCount} onChange={set("bedCount")} />
             </div>
           </div>
         </div>
@@ -250,6 +253,7 @@ export function CompanyProfileForm({ initial }: { initial: CompanyProfileValues 
             className="input"
             type="url"
             placeholder="https://"
+            maxLength={MAX.url}
             value={v.companyWebsite ?? ""}
             onChange={set("companyWebsite")}
           />
@@ -259,9 +263,11 @@ export function CompanyProfileForm({ initial }: { initial: CompanyProfileValues 
           <textarea
             className="input min-h-[120px]"
             placeholder="Beds, departments, accreditations, what it's like to work here..."
+            maxLength={MAX.about}
             value={v.about ?? ""}
             onChange={set("about")}
           />
+          <CharCount value={v.about} max={MAX.about} />
         </div>
       </Section>
 
@@ -269,11 +275,11 @@ export function CompanyProfileForm({ initial }: { initial: CompanyProfileValues 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label">Your name</label>
-            <input className="input" value={v.name} onChange={set("name")} required />
+            <input className="input" maxLength={MAX.personName} value={v.name} onChange={set("name")} required />
           </div>
           <div>
             <label className="label">Contact phone</label>
-            <input className="input" type="tel" value={v.contactPhone ?? ""} onChange={set("contactPhone")} />
+            <PhoneInput className="input" autoComplete="tel" value={v.contactPhone ?? ""} onChange={set("contactPhone")} />
           </div>
         </div>
       </Section>

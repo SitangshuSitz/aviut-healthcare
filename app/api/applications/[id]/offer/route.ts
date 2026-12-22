@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { MAX, RANGE, tooLong } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { formatDate } from "@/lib/labels";
 import { addEvent, candidateApplication, employerApplication, setStatus } from "@/lib/pipeline";
 
 const offerSchema = z.object({
-  salaryMonthly: z.number().int().positive("Enter the monthly salary"),
+  salaryMonthly: z.number().int().positive("Enter the monthly salary").max(RANGE.salary.max, "That monthly salary is too high"),
   joiningDate: z.string().date("Pick a joining date"),
-  message: z.string().trim().max(2000).optional(),
+  message: z.string().trim().max(MAX.message, tooLong("Message", MAX.message)).optional(),
 });
 
 const responseSchema = z.object({ response: z.enum(["ACCEPT", "DECLINE"]) });

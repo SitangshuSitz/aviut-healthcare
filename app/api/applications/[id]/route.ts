@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
+import { MAX, tooLong } from "@/lib/limits";
 import { prisma } from "@/lib/prisma";
 import { EMPLOYER_MOVES, WITHDRAWABLE_STATUSES, statusInfo } from "@/lib/labels";
 import { addEvent, candidateApplication, employerApplication, setStatus } from "@/lib/pipeline";
@@ -9,7 +10,7 @@ import { addEvent, candidateApplication, employerApplication, setStatus } from "
 const employerSchema = z
   .object({
     status: z.enum(["APPLIED", "SCREENING", "HIRED", "REJECTED"]).optional(),
-    employerNote: z.string().max(2000).optional(),
+    employerNote: z.string().max(MAX.message, tooLong("Note", MAX.message)).optional(),
   })
   .refine((d) => d.status !== undefined || d.employerNote !== undefined, { message: "Nothing to update" });
 

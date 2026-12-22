@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CREDENTIAL_STATE, CREDENTIAL_SUGGESTIONS, CREDENTIAL_TYPES, credentialState, credentialTypeLabel, formatDate } from "@/lib/labels";
+import { DATE_MAX, DATE_MIN, MAX } from "@/lib/limits";
 
 export type CredentialRow = {
   id: string;
@@ -78,6 +79,7 @@ function CredentialForm({
             className="input bg-white"
             list="credential-suggestions"
             placeholder="e.g. BLS (Basic Life Support)"
+            maxLength={MAX.credentialName}
             value={v.name}
             onChange={set("name")}
             required
@@ -90,24 +92,25 @@ function CredentialForm({
         </div>
         <div>
           <label className="label">Registration / certificate no.</label>
-          <input className="input bg-white" value={v.number ?? ""} onChange={set("number")} />
+          <input className="input bg-white" maxLength={MAX.credentialNumber} value={v.number ?? ""} onChange={set("number")} />
         </div>
         <div>
           <label className="label">Issued by</label>
           <input
             className="input bg-white"
             placeholder="e.g. Maharashtra Nursing Council"
+            maxLength={MAX.credentialIssuer}
             value={v.issuer ?? ""}
             onChange={set("issuer")}
           />
         </div>
         <div>
           <label className="label">Issued on</label>
-          <input type="date" className="input bg-white" value={v.issuedAt ?? ""} onChange={set("issuedAt")} />
+          <input type="date" className="input bg-white" min={DATE_MIN} max={DATE_MAX} value={v.issuedAt ?? ""} onChange={set("issuedAt")} />
         </div>
         <div>
           <label className="label">Valid till (leave empty if it doesn&apos;t expire)</label>
-          <input type="date" className="input bg-white" value={v.expiresAt ?? ""} onChange={set("expiresAt")} />
+          <input type="date" className="input bg-white" min={DATE_MIN} max={DATE_MAX} value={v.expiresAt ?? ""} onChange={set("expiresAt")} />
         </div>
       </div>
       <div>
@@ -116,6 +119,7 @@ function CredentialForm({
           type="url"
           className="input bg-white"
           placeholder="https://drive.google.com/... (anyone with the link can view)"
+          maxLength={MAX.url}
           value={v.documentUrl ?? ""}
           onChange={set("documentUrl")}
         />

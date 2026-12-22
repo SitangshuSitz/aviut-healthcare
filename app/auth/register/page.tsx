@@ -6,6 +6,9 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { PasswordChecklist } from "@/components/PasswordChecklist";
+import { SuggestInput, YearSelect } from "@/components/inputs";
+import { MAX } from "@/lib/limits";
+import { SPECIALTIES } from "@/lib/suggestions";
 import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 
 export default function RegisterPage() {
@@ -105,13 +108,15 @@ function RegisterForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="label">{role === "EMPLOYER" ? "Your Name" : "Full Name"}</label>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
+            <input className="input" autoComplete="name" maxLength={MAX.personName} value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           {role === "EMPLOYER" && (
             <div>
               <label className="label">Company / Hospital / Facility Name</label>
               <input
                 className="input"
+                autoComplete="organization"
+                maxLength={MAX.companyName}
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 required
@@ -121,9 +126,11 @@ function RegisterForm() {
           {role === "JOBSEEKER" && (
             <div>
               <label className="label">Specialty (optional)</label>
-              <input
+              <SuggestInput
+                options={SPECIALTIES}
                 className="input"
                 placeholder="e.g. Registered Nurse"
+                maxLength={MAX.specialty}
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
               />
@@ -136,18 +143,17 @@ function RegisterForm() {
                 <input
                   className="input"
                   placeholder="For students and recent grads"
+                  maxLength={MAX.college}
                   value={college}
                   onChange={(e) => setCollege(e.target.value)}
                 />
               </div>
               <div>
                 <label className="label">Grad. year</label>
-                <input
-                  type="number"
-                  min={1950}
-                  max={2100}
+                <YearSelect
                   className="input"
-                  placeholder="2027"
+                  emptyLabel="Year"
+                  aria-label="Graduation year"
                   value={graduationYear}
                   onChange={(e) => setGraduationYear(e.target.value)}
                 />
@@ -159,6 +165,8 @@ function RegisterForm() {
             <input
               type="email"
               className="input"
+              autoComplete="email"
+              maxLength={MAX.email}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -172,6 +180,7 @@ function RegisterForm() {
               autoComplete="new-password"
               aria-describedby="password-rules"
               className="input"
+              maxLength={MAX.password}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
