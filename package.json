@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate dev --name init",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
+    "update-temp-mail-list": "tsx scripts/update-temp-mail-list.ts",
     "reset-password": "tsx --env-file=.env scripts/reset-password.ts"
   },
   "dependencies": {

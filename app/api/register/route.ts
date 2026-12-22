@@ -7,7 +7,7 @@ import { MAX, RANGE, tooLong } from "@/lib/limits";
 import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { SUPPORT_EMAIL } from "@/lib/site";
-import { codeSentRecently, domainAcceptsEmail, sendVerificationCode } from "@/lib/verify-email";
+import { checkEmailDomain, codeSentRecently, sendVerificationCode } from "@/lib/verify-email";
 
 const schema = z.object({
   role: z.enum(["EMPLOYER", "JOBSEEKER"]),
@@ -59,7 +59,14 @@ export async function POST(req: Request) {
         { status: 503 },
       );
     }
-    if (!(await domainAcceptsEmail(email))) {
+    const domain = await checkEmailDomain(email);
+    if (domain === "temporary") {
+      return NextResponse.json(
+        { error: "Temporary email addresses can't be used here. Please use your regular email." },
+        { status: 400 },
+      );
+    }
+    if (domain === "dead") {
       return NextResponse.json({ error: "This email address can't receive mail. Please check the spelling." }, { status: 400 });
     }
   }

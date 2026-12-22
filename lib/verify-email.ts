@@ -2,6 +2,7 @@ import { createHmac, randomInt } from "crypto";
 import { resolve4, resolveMx } from "dns/promises";
 import { sendEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { isTempMailDomain } from "@/lib/temp-mail";
 
 const VALID_FOR_MS = 15 * 60_000;
 const RESEND_GAP_MS = 60_000;
@@ -77,22 +78,29 @@ export async function confirmVerificationCode(email: string, code: string): Prom
   return verified.count === 1 ? "ok" : "wrong";
 }
 
-/** False only when the domain definitely can't receive email, e.g. a typo like "gmail.con". */
-export async function domainAcceptsEmail(email: string) {
-  const domain = email.split("@")[1];
+/**
+ * Checks where an address's mail goes, before we send a code to it:
+ * - "dead": the domain definitely can't receive email, e.g. a typo like "gmail.con"
+ * - "temporary": a throwaway inbox, either a known service or a domain whose mail one of them handles
+ */
+export async function checkEmailDomain(email: string): Promise<"ok" | "dead" | "temporary"> {
+  const domain = email.split("@")[1].toLowerCase();
+  if (isTempMailDomain(domain)) return "temporary";
+
   const missing = (e: unknown) => ["ENOTFOUND", "ENODATA"].includes((e as { code?: string }).code ?? "");
   const lookup = async () => {
     try {
-      const records = await resolveMx(domain);
-      return records.some((r) => r.exchange && r.exchange !== ".");
+      const servers = (await resolveMx(domain)).map((r) => r.exchange).filter((host) => host && host !== ".");
+      if (servers.some(isTempMailDomain)) return "temporary";
+      return servers.length ? "ok" : "dead";
     } catch (e) {
-      if (!missing(e)) return true; // our lookup failed: let the emailed code decide
+      if (!missing(e)) return "ok"; // our lookup failed: let the emailed code decide
     }
     // Without MX records, mail goes to the domain's own address
     return resolve4(domain).then(
-      () => true,
-      (e) => !missing(e),
+      () => "ok" as const,
+      (e) => (missing(e) ? "dead" : "ok"),
     );
   };
-  return Promise.race([lookup(), new Promise<boolean>((done) => setTimeout(() => done(true), 3000))]);
+  return Promise.race([lookup(), new Promise<"ok">((done) => setTimeout(() => done("ok"), 3000))]);
 }
