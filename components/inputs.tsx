@@ -23,20 +23,86 @@ export function NumberInput({ min, max, onChange, ...props }: InputProps & { min
   return <input {...props} ref={checkRange} type="text" inputMode="numeric" autoComplete="off" onChange={handleChange} />;
 }
 
-/** Password box with a Show / Hide button. */
+/** Eye with lashes: open when the password is visible, lid closed when it's hidden. */
+function EyeIcon({ open }: { open: boolean }) {
+  const part = "origin-center transition-all duration-300 ease-in-out motion-reduce:transition-none";
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-6 w-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <g className={`${part} ${open ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0"}`}>
+        <path d="M3 13Q12 4.5 21 13Q12 21.5 3 13z" />
+        <path d="M6.6 10.3L5.2 8.2M9.3 9.1L8.6 6.6M12 8.7V6M14.7 9.1l.7-2.5M17.4 10.3l1.4-2.1" />
+        <path d="M6.6 15.7l-1 1.6M9.3 16.9l-.6 1.8M12 17.3v1.9M14.7 16.9l.6 1.8M17.4 15.7l1 1.6" />
+        <circle cx="12" cy="13" r="3.3" strokeWidth={1.2} />
+        <circle cx="12" cy="13" r="1.9" fill="currentColor" stroke="none" />
+        <circle cx="12.7" cy="12.2" r=".65" fill="white" stroke="none" />
+      </g>
+      <g className={`${part} ${open ? "-translate-y-1 opacity-0" : "translate-y-0 opacity-100"}`}>
+        <path d="M3 11.5Q12 17.5 21 11.5" />
+        <path d="M6.6 13.4l-1.3 2.2M9.3 14.2l-.6 2.5M12 14.5v2.6M14.7 14.2l.6 2.5M17.4 13.4l1.3 2.2" />
+      </g>
+    </svg>
+  );
+}
+
+/** Password box with an eye button to show or hide what was typed. */
 export function PasswordInput({ className = "", ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   const [visible, setVisible] = useState(false);
   return (
     <div className="relative">
-      <input {...props} type={visible ? "text" : "password"} className={`${className} pr-16`} />
+      <input {...props} type={visible ? "text" : "password"} className={`${className} pr-12`} />
       <button
         type="button"
         onClick={() => setVisible(!visible)}
         aria-label={visible ? "Hide password" : "Show password"}
-        className="absolute inset-y-0 right-0 px-3 text-sm font-medium text-brand-blue"
+        title={visible ? "Hide password" : "Show password"}
+        className="absolute inset-y-0 right-0 flex items-center rounded-r-lg px-3 text-brand-ink hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue/40"
       >
-        {visible ? "Hide" : "Show"}
+        <EyeIcon open={visible} />
       </button>
+    </div>
+  );
+}
+
+/** "Type it again" box that says whether the two passwords match. */
+export function ConfirmPasswordField({
+  label,
+  password,
+  value,
+  onChange,
+}: {
+  label: string;
+  password: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const matches = value === password;
+  return (
+    <div>
+      <label className="label" htmlFor="confirm-password">
+        {label}
+      </label>
+      <PasswordInput
+        id="confirm-password"
+        autoComplete="new-password"
+        aria-describedby="confirm-password-status"
+        maxLength={MAX.password}
+        className="input"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        required
+      />
+      <p id="confirm-password-status" aria-live="polite" className={`mt-1 text-xs ${matches ? "text-green-700" : "text-brand-red"}`}>
+        {value && (matches ? "✓ Passwords match" : "Passwords don't match yet")}
+      </p>
     </div>
   );
 }

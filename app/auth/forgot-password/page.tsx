@@ -9,11 +9,13 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [noAccount, setNoAccount] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setNoAccount(false);
     setLoading(true);
     try {
       const res = await fetch("/api/password/forgot", {
@@ -22,7 +24,10 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
       if (res.ok) setSent(true);
-      else setError((await res.json().catch(() => ({}))).error ?? "Something went wrong. Please try again.");
+      else {
+        setError((await res.json().catch(() => ({}))).error ?? "Something went wrong. Please try again.");
+        setNoAccount(res.status === 404);
+      }
     } catch {
       setError("Something went wrong. Please try again.");
     }
@@ -39,8 +44,8 @@ export default function ForgotPasswordPage() {
           <div role="status" className="text-center">
             <h1 className="text-lg font-bold text-brand-navy">Check your email</h1>
             <p className="mt-2 text-sm text-slate-500">
-              If there&apos;s an account for <span className="break-all font-medium text-brand-navy">{email}</span>, we&apos;ve
-              sent a link to choose a new password. It expires in 1 hour. Check your spam folder too.
+              We&apos;ve sent a link to <span className="break-all font-medium text-brand-navy">{email}</span> to choose a new
+              password. It expires in 1 hour. Check your spam folder too.
             </p>
             <button type="button" onClick={() => setSent(false)} className="mt-4 text-sm font-semibold text-brand-blue">
               Use a different email
@@ -65,7 +70,19 @@ export default function ForgotPasswordPage() {
                 required
               />
             </div>
-            {error && <p role="alert" className="text-sm text-brand-red">{error}</p>}
+            {error && (
+              <div role="alert" className="text-sm text-brand-red">
+                <p>{error}</p>
+                {noAccount && (
+                  <p className="mt-1 text-slate-500">
+                    Check the spelling, or{" "}
+                    <Link href="/auth/register" className="font-semibold text-brand-blue">
+                      create an account
+                    </Link>
+                  </p>
+                )}
+              </div>
+            )}
             <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
               {loading ? "Sending..." : "Send reset link"}
             </button>

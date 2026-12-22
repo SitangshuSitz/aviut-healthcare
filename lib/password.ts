@@ -10,6 +10,8 @@ export const PASSWORD_RULES = [
 export const PASSWORD_ERROR =
   "Password needs at least 8 characters, including an uppercase letter, a number and a symbol.";
 
+export const PASSWORD_MISMATCH = "The two passwords don't match. Please type them again.";
+
 export function isStrongPassword(password: string) {
   return PASSWORD_RULES.every((rule) => rule.test(password));
 }

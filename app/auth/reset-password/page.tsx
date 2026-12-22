@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { PasswordChecklist } from "@/components/PasswordChecklist";
-import { PasswordInput } from "@/components/inputs";
+import { ConfirmPasswordField, PasswordInput } from "@/components/inputs";
 import { MAX } from "@/lib/limits";
-import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
+import { isStrongPassword, PASSWORD_ERROR, PASSWORD_MISMATCH } from "@/lib/password";
 
 export default function ResetPasswordPage() {
   return (
@@ -20,6 +20,7 @@ export default function ResetPasswordPage() {
 function ResetPasswordForm() {
   const token = useSearchParams().get("token") ?? "";
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [doneRole, setDoneRole] = useState<string | null>(null);
@@ -29,6 +30,10 @@ function ResetPasswordForm() {
     setError(null);
     if (!isStrongPassword(password)) {
       setError(PASSWORD_ERROR);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(PASSWORD_MISMATCH);
       return;
     }
     setLoading(true);
@@ -79,6 +84,7 @@ function ResetPasswordForm() {
               />
               <PasswordChecklist id="password-rules" password={password} />
             </div>
+            <ConfirmPasswordField label="Confirm new password" password={password} value={confirmPassword} onChange={setConfirmPassword} />
             {error && <p role="alert" className="text-sm text-brand-red">{error}</p>}
             <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
               {loading ? "Saving..." : "Save new password"}

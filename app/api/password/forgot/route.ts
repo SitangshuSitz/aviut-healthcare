@@ -33,7 +33,9 @@ export async function POST(req: Request) {
 
   const { email } = parsed.data;
   const user = await prisma.user.findUnique({ where: { email }, select: { id: true, passwordHash: true } });
-  if (user && !sentRecently(email)) {
+  // Says so plainly when there's no account. Sign-up already reveals which emails are registered.
+  if (!user) return NextResponse.json({ error: "There's no account with this email" }, { status: 404 });
+  if (!sentRecently(email)) {
     lastSent.set(email, Date.now());
     // From settings, never from the request: a forged Host header must not decide where the link goes
     const site = process.env.NEXTAUTH_URL ?? "https://www.aviut.in";
@@ -51,6 +53,5 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "We couldn't send the email. Please try again in a moment." }, { status: 502 });
     }
   }
-  // Same answer whether or not the account exists
   return NextResponse.json({ ok: true });
 }

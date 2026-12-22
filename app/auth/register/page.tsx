@@ -6,10 +6,10 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
 import { PasswordChecklist } from "@/components/PasswordChecklist";
-import { PasswordInput, SuggestInput, YearSelect } from "@/components/inputs";
+import { ConfirmPasswordField, PasswordInput, SuggestInput, YearSelect } from "@/components/inputs";
 import { MAX } from "@/lib/limits";
 import { SPECIALTIES } from "@/lib/suggestions";
-import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
+import { isStrongPassword, PASSWORD_ERROR, PASSWORD_MISMATCH } from "@/lib/password";
 
 export default function RegisterPage() {
   return (
@@ -28,6 +28,7 @@ function RegisterForm() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [college, setCollege] = useState("");
@@ -42,6 +43,10 @@ function RegisterForm() {
     setEmailTaken(false);
     if (!isStrongPassword(password)) {
       setError(PASSWORD_ERROR);
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError(PASSWORD_MISMATCH);
       return;
     }
     setLoading(true);
@@ -189,6 +194,7 @@ function RegisterForm() {
             />
             <PasswordChecklist id="password-rules" password={password} />
           </div>
+          <ConfirmPasswordField label="Confirm password" password={password} value={confirmPassword} onChange={setConfirmPassword} />
           {error && (
             <div role="alert" className="text-sm text-brand-red">
               <p>{error}</p>
