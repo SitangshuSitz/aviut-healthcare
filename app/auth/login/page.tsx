@@ -28,7 +28,7 @@ const PORTALS: Record<
 > = {
   JOBSEEKER: {
     tab: "Student / Professional",
-    title: "Welcome back",
+    title: "Log in to your account",
     subtitle: "Log in to find internships, first jobs and your next healthcare role.",
     emailLabel: "Email",
     emailPlaceholder: "you@example.com",

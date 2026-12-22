@@ -113,6 +113,17 @@ function RegisterForm() {
           </button>
         </div>
 
+        <div className="mb-6 text-center">
+          <h1 className="text-lg font-bold text-brand-navy">
+            {role === "EMPLOYER" ? "Create a company account" : "Create your account"}
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {role === "EMPLOYER"
+              ? "Post jobs and hire healthcare staff."
+              : "Find internships, first jobs and your next healthcare role."}
+          </p>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="label">{role === "EMPLOYER" ? "Your Name" : "Full Name"}</label>
