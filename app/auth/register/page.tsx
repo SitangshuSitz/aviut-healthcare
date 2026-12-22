@@ -33,11 +33,13 @@ function RegisterForm() {
   const [college, setCollege] = useState("");
   const [graduationYear, setGraduationYear] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [emailTaken, setEmailTaken] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setEmailTaken(false);
     if (!isStrongPassword(password)) {
       setError(PASSWORD_ERROR);
       return;
@@ -61,6 +63,7 @@ function RegisterForm() {
       const data = await res.json();
       if (!res.ok) {
         setError(data.error ?? "Something went wrong");
+        setEmailTaken(res.status === 409);
         setLoading(false);
         return;
       }
@@ -186,7 +189,22 @@ function RegisterForm() {
             />
             <PasswordChecklist id="password-rules" password={password} />
           </div>
-          {error && <p className="text-sm text-brand-red">{error}</p>}
+          {error && (
+            <div role="alert" className="text-sm text-brand-red">
+              <p>{error}</p>
+              {emailTaken && (
+                <p className="mt-1 text-slate-500">
+                  <Link href="/auth/login" className="font-semibold text-brand-blue">
+                    Log in
+                  </Link>{" "}
+                  or{" "}
+                  <Link href="/auth/forgot-password" className="font-semibold text-brand-blue">
+                    reset your password
+                  </Link>
+                </p>
+              )}
+            </div>
+          )}
           <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
             {loading ? "Creating account..." : `Create ${role === "EMPLOYER" ? "Company" : "Student / Professional"} Account`}
           </button>

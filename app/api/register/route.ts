@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { MAX, RANGE, tooLong } from "@/lib/limits";
@@ -21,6 +22,8 @@ const schema = z.object({
     .optional(),
 });
 
+const emailTaken = () => NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
+
 export async function POST(req: Request) {
   const body = await req.json();
   const parsed = schema.safeParse(body);
@@ -35,22 +38,29 @@ export async function POST(req: Request) {
 
   const existing = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   if (existing) {
-    return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
+    return emailTaken();
   }
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-  const user = await prisma.user.create({
-    data: {
-      email: email.toLowerCase(),
-      name,
-      role,
-      passwordHash,
-      ...(role === "EMPLOYER"
-        ? { employerProfile: { create: { companyName: companyName! } } }
-        : { jobSeekerProfile: { create: { specialty, college: college || undefined, graduationYear } } }),
-    },
-  });
+  let user;
+  try {
+    user = await prisma.user.create({
+      data: {
+        email: email.toLowerCase(),
+        name,
+        role,
+        passwordHash,
+        ...(role === "EMPLOYER"
+          ? { employerProfile: { create: { companyName: companyName! } } }
+          : { jobSeekerProfile: { create: { specialty, college: college || undefined, graduationYear } } }),
+      },
+    });
+  } catch (e) {
+    // Two sign-ups with the same email at the same moment: the database lets only one through
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return emailTaken();
+    throw e;
+  }
 
   return NextResponse.json({ id: user.id });
 }
