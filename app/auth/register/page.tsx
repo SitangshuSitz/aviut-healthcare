@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { Logo } from "@/components/Logo";
+import { PasswordChecklist } from "@/components/PasswordChecklist";
+import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 
 export default function RegisterPage() {
   return (
@@ -33,6 +35,10 @@ function RegisterForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!isStrongPassword(password)) {
+      setError(PASSWORD_ERROR);
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch("/api/register", {
@@ -159,15 +165,18 @@ function RegisterForm() {
             />
           </div>
           <div>
-            <label className="label">Password</label>
+            <label className="label" htmlFor="password">Password</label>
             <input
+              id="password"
               type="password"
-              minLength={8}
+              autoComplete="new-password"
+              aria-describedby="password-rules"
               className="input"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            <PasswordChecklist id="password-rules" password={password} />
           </div>
           {error && <p className="text-sm text-brand-red">{error}</p>}
           <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">

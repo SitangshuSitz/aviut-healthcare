@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+import { isStrongPassword, PASSWORD_ERROR } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 
 const schema = z.object({
   role: z.enum(["EMPLOYER", "JOBSEEKER"]),
   name: z.string().min(2),
   email: z.string().email(),
-  password: z.string().min(8),
+  password: z.string().refine(isStrongPassword, PASSWORD_ERROR),
   companyName: z.string().optional(),
   specialty: z.string().optional(),
   college: z.string().trim().max(200).optional(),
